@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor de Ruas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Monitor de Ruas</h1>
+    <label>Perfil
+      <select id="perfil">
+        <option value="motorista">Motorista</option>
+        <option value="prefeitura">Prefeitura</option>
+      </select>
+    </label>
+    <button id="reset" type="button">Resetar demo</button>
+  </header>
+  <main>
+    <section class="mapa-wrap" aria-label="Mapa de ruas">
+      <svg id="mapa" viewBox="0 0 400 300" role="img" aria-label="Mapa esquemático da cidade">
+        <line class="rua" data-id="r1" x1="20" y1="150" x2="380" y2="150"><title>Av. Central</title></line>
+        <line class="rua" data-id="r2" x1="100" y1="20" x2="100" y2="280"><title>Rua das Flores</title></line>
+        <line class="rua" data-id="r3" x1="200" y1="20" x2="200" y2="280"><title>Rua do Comércio</title></line>
+        <line class="rua" data-id="r4" x1="300" y1="20" x2="300" y2="280"><title>Av. Brasil</title></line>
+        <line class="rua" data-id="r5" x1="20" y1="60" x2="380" y2="60"><title>Rua XV de Novembro</title></line>
+        <line class="rua" data-id="r6" x1="20" y1="240" x2="380" y2="240"><title>Rua da Paz</title></line>
+        <line class="rua" data-id="r7" x1="150" y1="60" x2="150" y2="150"><title>Travessa Norte</title></line>
+        <line class="rua" data-id="r8" x1="350" y1="150" x2="350" y2="240"><title>Rua do Porto</title></line>
+        <line class="rua" data-id="r9" x1="100" y1="105" x2="300" y2="105"><title>Rua Alta</title></line>
+        <line class="rua" data-id="r10" x1="100" y1="195" x2="300" y2="195"><title>Rua Baixa</title></line>
+      </svg>
+      <ul class="legenda" aria-label="Legenda">
+        <li data-estado="boa">Boa</li><li data-estado="regular">Regular</li>
+        <li data-estado="ruim">Ruim</li><li data-estado="manutencao">Em manutenção</li>
+      </ul>
+    </section>
+    <aside>
+      <section id="detalhe" aria-live="polite"><p>Selecione uma rua no mapa.</p></section>
+      <section data-perfil="prefeitura" hidden>
+        <h2>Resumo</h2><div id="resumo"></div>
+        <h2>Fila de manutenção</h2><ol id="fila"></ol>
+      </section>
+      <section data-perfil="motorista">
+        <h2>Ruas</h2><ul id="lista"></ul>
+      </section>
+    </aside>
+  </main>
+  <div id="toast" role="status"></div>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
