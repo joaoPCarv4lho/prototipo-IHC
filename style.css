@@ -121,7 +121,7 @@ aside li button { min-height: 44px; text-align: left; }
   color: #fff;
   background: var(--suave);
 }
-.badge[data-estado="boa"] { background: var(--boa); }
+.badge[data-estado="boa"] { background: #1e7a3b; }
 .badge[data-estado="regular"] { background: var(--regular); color: #000; }
 .badge[data-estado="ruim"] { background: var(--ruim); }
 .badge[data-estado="manutencao"] { background: var(--manutencao); }
