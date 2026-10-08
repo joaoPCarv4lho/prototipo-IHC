@@ -1,1 +1,1 @@
-{ "name": "monitor-ruas", "private": true, "type": "module", "scripts": { "test": "node --test test/" } }
+{ "name": "monitor-ruas", "private": true, "type": "module", "scripts": { "test": "node --test" } }

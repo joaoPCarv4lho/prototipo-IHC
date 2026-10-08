@@ -4,7 +4,7 @@ const PESO = { boa: 0, regular: 1, ruim: 2 };
 
 const NOMES = ['Av. Central', 'Rua das Flores', 'Rua do Comércio', 'Av. Brasil', 'Rua XV de Novembro',
   'Rua da Paz', 'Travessa Norte', 'Rua do Porto', 'Rua Alta', 'Rua Baixa'];
-const INICIAL = ['boa', 'boa', 'regular', 'manutencao', 'boa', 'regular', 'boa', 'ruim', 'boa', 'regular'];
+const INICIAL = ['ruim', 'boa', 'regular', 'manutencao', 'boa', 'regular', 'boa', 'ruim', 'boa', 'regular'];
 
 export function ruasIniciais(agora = Date.now()) {
   return NOMES.map((nome, i) => ({

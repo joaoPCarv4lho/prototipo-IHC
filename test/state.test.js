@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as S from '../src/state.js';
 
 const get = (ruas, id) => ruas.find(r => r.id === id);
-const com = (id, estado) => S.ruasIniciais().map(r => (r.id === id ? { ...r, estado } : r));
+const com = (id, estado) => S.ruasIniciais().map(r => (r.id === id ? { ...r, estado, reports: 0 } : r));
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 
 test('ruasIniciais: 10 ruas, estados válidos', () => {
