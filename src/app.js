@@ -41,7 +41,7 @@ function render() {
   $('#detalhe').innerHTML = r
     ? `<h2>${r.nome}</h2><p>${badge(r.estado)}</p><p>Reportes: ${r.reports}</p><p>Atualizado: ${hora(r.atualizadoEm)}</p>${acoes(r)}`
     : '<p>Selecione uma rua no mapa.</p>';
-  const item = x => `<li><button type="button" class="item" data-sel="${x.id}">${x.nome} ${badge(x.estado)}${x.reports ? ` · ${x.reports} reportes` : ''}</button></li>`;
+  const item = x => `<li><button type="button" class="item" data-sel="${x.id}">${x.nome} ${badge(x.estado)}${x.reports ? ` · ${x.reports} ${x.reports > 1 ? "reportes" : "reporte"}` : ''}</button></li>`;
   $('#lista').innerHTML = ruas.map(item).join('');
   const res = S.resumo(ruas);
   $('#resumo').innerHTML = S.ESTADOS.map(e => `<span class="stat">${badge(e)} <b>${res[e]}</b></span>`).join('');
