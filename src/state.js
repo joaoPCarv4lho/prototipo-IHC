@@ -58,3 +58,13 @@ export function carregar(storage) {
 }
 
 export const salvar = (ruas, storage) => storage.setItem(KEY, JSON.stringify(ruas));
+
+export function tempoRelativo(ts, agora = Date.now()) {
+  const m = Math.floor(Math.max(0, agora - ts) / 60000);
+  if (m < 1) return 'agora mesmo';
+  if (m < 60) return `há ${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `há ${h} h`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? 'há 1 dia' : `há ${d} dias`;
+}

@@ -75,3 +75,13 @@ test('salvar/carregar roundtrip e fallback', () => {
   st.setItem(S.KEY, '{lixo');
   assert.equal(S.carregar(st).length, 10);
 });
+
+test('tempoRelativo: faixas e plural', () => {
+  const T = 1e9, min = 60000;
+  assert.equal(S.tempoRelativo(T, T + 30000), 'agora mesmo');
+  assert.equal(S.tempoRelativo(T, T - 5), 'agora mesmo');
+  assert.equal(S.tempoRelativo(T, T + 5 * min), 'há 5 min');
+  assert.equal(S.tempoRelativo(T, T + 120 * min), 'há 2 h');
+  assert.equal(S.tempoRelativo(T, T + 24 * 60 * min), 'há 1 dia');
+  assert.equal(S.tempoRelativo(T, T + 3 * 24 * 60 * min), 'há 3 dias');
+});
