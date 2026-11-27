@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>ViaAlerta — Monitoramento Urbano de Vias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-tela-ativa="landing">
   <svg class="svg-sprite" aria-hidden="true" focusable="false">
     <defs>
       <symbol id="i-boa" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -19,14 +22,20 @@
       <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
       <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></symbol>
       <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h2.5l1.5-2h4l1.5 2H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-4.5-4.5a2 2 0 0 0-2.8 0L6 18"/></symbol>
       <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/></symbol>
       <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M9 19l-5 2V6l5-2m0 15l6 2m-6-2V4m6 17l5-2V4l-5 2m0 15V6m0 0L9 4"/></symbol>
       <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
       <symbol id="i-predio" viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M2 21h20M8 8h2M8 12h2M8 16h2"/></symbol>
+      <symbol id="i-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
       <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+      <symbol id="i-avancar" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+      <symbol id="i-baixo" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+      <symbol id="i-seta-dir" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
       <symbol id="i-sair" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
       <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
       <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
       <symbol id="i-olho-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a18.3 18.3 0 0 1-3.3 4.4M6.5 6.8C4 8.6 2 12 2 12s3.5 6.5 10 6.5c1.7 0 3.2-.4 4.5-1"/></symbol>
     </defs>
@@ -34,13 +43,12 @@
 
   <a class="skip" href="#principal">Pular para o conteúdo</a>
 
-  <header class="topo">
+  <header class="topo" data-tema-topo="claro">
     <button id="btn-marca" type="button" class="marca" aria-label="ViaAlerta — Ir para a página inicial">
-      <svg class="logo" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-        <rect width="36" height="36" rx="10" fill="#1d4ed8"/>
-        <path d="M18 28s-8-6.4-8-13a8 8 0 1 1 16 0c0 6.6-8 13-8 13z" fill="#f5c518"/>
-        <circle cx="18" cy="15" r="3.4" fill="#0f172a"/>
-      </svg>
+      <span class="logo-box" aria-hidden="true">
+        <svg class="ico logo-ico-pin"><use href="#i-pin"/></svg>
+        <svg class="ico logo-ico-predio"><use href="#i-predio"/></svg>
+      </span>
       <span class="marca-txt">
         <span class="marca-nome">ViaAlerta</span>
         <span class="marca-sub">Monitoramento Urbano de Vias</span>
@@ -48,24 +56,44 @@
     </button>
 
     <div id="topo-landing" class="topo-acoes">
-      <button id="btn-sobre" type="button" class="ghost-claro">Sobre</button>
-      <button id="btn-ir-auth" type="button" class="cta-claro">Entrar / Cadastrar</button>
+      <button id="btn-sobre" type="button" class="topo-btn-texto">Sobre</button>
+      <button id="btn-ir-auth" type="button" class="topo-btn-escuro">Entrar / Cadastrar</button>
     </div>
 
     <div id="topo-auth" class="topo-acoes" hidden>
-      <button id="btn-auth-voltar" type="button" class="ghost-claro">
+      <button id="btn-auth-voltar" type="button" class="topo-btn-suave">
         <svg class="ico" aria-hidden="true"><use href="#i-voltar"/></svg>
         Voltar
       </button>
     </div>
 
+    <div id="topo-reportar" class="topo-acoes" hidden>
+      <button id="btn-rep-voltar-topo" type="button" class="topo-btn-suave" data-ir-tela="motorista">
+        <svg class="ico" aria-hidden="true"><use href="#i-voltar"/></svg>
+        Voltar ao mapa
+      </button>
+    </div>
+
+    <div id="topo-obras" class="topo-acoes" hidden>
+      <button id="btn-obras-voltar-topo" type="button" class="topo-btn-escuro-alt" data-ir-tela="prefeitura-reclamacoes">
+        <svg class="ico" aria-hidden="true"><use href="#i-voltar"/></svg>
+        Voltar ao painel
+      </button>
+    </div>
+
     <div id="topo-app" class="topo-acoes topo-app" hidden>
-      <div id="perfil" class="segmentado" role="radiogroup" aria-label="Perfil de uso">
+      <div id="perfil" class="segmentado so-desktop" role="radiogroup" aria-label="Perfil de uso">
         <button type="button" role="radio" aria-checked="true" data-valor="motorista">Motorista</button>
         <button type="button" role="radio" aria-checked="false" data-valor="prefeitura" tabindex="-1">Prefeitura</button>
       </div>
-      <button id="reset" class="ghost-claro" type="button">Resetar demo</button>
-      <button id="btn-sair" class="ghost-claro so-desktop" type="button" aria-label="Sair para a tela inicial">
+      <button id="btn-perfil-pill" type="button" class="topo-perfil-pill so-mobile" aria-label="Alternar perfil entre Motorista e Prefeitura">
+        Motorista / Cidadão
+      </button>
+      <button id="reset" class="topo-btn-reset" type="button" aria-label="Resetar demo" title="Resetar demo">
+        <svg class="ico" aria-hidden="true"><use href="#i-reset"/></svg>
+        <span class="so-desktop">Resetar demo</span>
+      </button>
+      <button id="btn-sair" class="topo-btn-sair so-desktop" type="button" aria-label="Sair para a tela inicial">
         <svg class="ico" aria-hidden="true"><use href="#i-sair"/></svg>
         Sair
       </button>
@@ -76,6 +104,13 @@
     <!-- ==================== TELA 1: LANDING / PROPOSTA ==================== -->
     <section id="tela-landing" class="tela-landing" data-tela="landing" aria-labelledby="h-landing">
       <div class="hero">
+        <svg class="hero-decor" viewBox="0 0 390 280" fill="none" aria-hidden="true">
+          <path d="M-20 220 L120 140 L260 180 L410 80" stroke="#60a5fa" stroke-width="2"/>
+          <path d="M40 20 L160 270 M280 0 L210 280" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="6 6"/>
+          <circle cx="120" cy="140" r="6" fill="#3b82f6"/>
+          <circle cx="260" cy="180" r="6" fill="#f59e0b"/>
+        </svg>
+
         <div class="hero-conteudo">
           <span class="hero-tag">
             <span class="ponto-vivo" aria-hidden="true"></span>
@@ -86,17 +121,21 @@
             Reporte buracos e falhas no asfalto em segundos, acompanhe o andamento dos seus protocolos e fiscalize as obras públicas da sua região em tempo real.
           </p>
           <div class="hero-acoes">
-            <button id="btn-hero-auth" type="button" class="primario-destaque">Entrar / Cadastrar</button>
-            <button id="btn-hero-explorar" type="button" class="ghost-claro">Explorar mapa agora</button>
+            <button id="btn-hero-auth" type="button" class="btn-hero-primario">
+              <span>Entrar / Cadastrar</span>
+              <svg class="ico" aria-hidden="true"><use href="#i-seta-dir"/></svg>
+            </button>
+            <button id="btn-hero-explorar" type="button" class="btn-hero-sec">Explorar mapa agora</button>
           </div>
         </div>
+
         <div class="hero-resumo" id="landing-stats" aria-label="Panorama atual das vias"></div>
       </div>
 
       <section class="pilares-sec" aria-labelledby="t-pilares">
         <div class="sec-cabecalho">
-          <h2 id="t-pilares">Como funciona</h2>
-          <p class="suave">Escolha um fluxo para experimentar o protótipo interativo</p>
+          <h2 id="t-pilares" class="sec-rotulo">Como funciona</h2>
+          <span id="landing-vias-count" class="pilares-contagem">10 vias monitoradas</span>
         </div>
         <div class="pilares">
           <button type="button" class="pilar card" data-ir-tela="reportar">
@@ -105,8 +144,9 @@
             </span>
             <span class="pilar-corpo">
               <strong>Reporte problemas na via</strong>
-              <span>Envie fotos de buracos e degradação asfáltica com localização assistida por GPS.</span>
+              <span>Envie fotos de buracos e degradação com localização no mapa.</span>
             </span>
+            <svg class="ico pilar-seta" aria-hidden="true"><use href="#i-avancar"/></svg>
           </button>
 
           <button type="button" class="pilar card" data-ir-tela="motorista">
@@ -115,8 +155,9 @@
             </span>
             <span class="pilar-corpo">
               <strong>Acompanhe o status</strong>
-              <span>Visualize no mapa vias em condição Boa, Regular, Ruim ou Em obra e acompanhe seus reportes.</span>
+              <span>Visualize condições Boa, Regular, Ruim ou Em obra em tempo real.</span>
             </span>
+            <svg class="ico pilar-seta" aria-hidden="true"><use href="#i-avancar"/></svg>
           </button>
 
           <button type="button" class="pilar card" data-ir-tela="prefeitura-reclamacoes">
@@ -125,27 +166,39 @@
             </span>
             <span class="pilar-corpo">
               <strong>Transparência das obras</strong>
-              <span>Acesse o painel da Prefeitura para triar reclamações, cadastrar obras e informar prazos.</span>
+              <span>Consulte empresas responsáveis, cronogramas e obras concluídas.</span>
             </span>
+            <svg class="ico pilar-seta" aria-hidden="true"><use href="#i-avancar"/></svg>
           </button>
         </div>
+
+        <footer class="landing-rodape">
+          <span>ViaAlerta GovTech • v1.0</span>
+          <button id="btn-sobre-rodape" type="button" class="link-btn-sm">Saiba mais</button>
+        </footer>
       </section>
     </section>
 
     <!-- ==================== TELA 2: LOGIN / CADASTRO ==================== -->
     <section id="tela-auth" class="tela-estreita" data-tela="auth" aria-labelledby="h-auth" hidden>
-      <div class="card auth-card">
+      <div class="auth-topo-wrap">
         <div class="auth-cabecalho">
           <h1 id="h-auth">Login / Cadastro</h1>
           <p id="auth-subtitulo" class="suave">Selecione seu perfil de acesso para entrar no sistema.</p>
         </div>
 
         <div id="auth-perfil" class="segmentado-claro" role="radiogroup" aria-label="Perfil de acesso">
-          <button type="button" role="radio" aria-checked="true" data-auth-role="motorista">Motorista / Cidadão</button>
-          <button type="button" role="radio" aria-checked="false" data-auth-role="prefeitura" tabindex="-1">Prefeitura</button>
+          <button type="button" role="radio" aria-checked="true" data-auth-role="motorista">
+            <svg class="ico" aria-hidden="true"><use href="#i-usuario"/></svg>
+            <span>Motorista / Cidadão</span>
+          </button>
+          <button type="button" role="radio" aria-checked="false" data-auth-role="prefeitura" tabindex="-1">
+            <svg class="ico" aria-hidden="true"><use href="#i-predio"/></svg>
+            <span>Prefeitura</span>
+          </button>
         </div>
 
-        <form id="auth-form" class="form-pilha" aria-labelledby="h-auth" novalidate>
+        <form id="auth-form" class="card auth-card form-pilha" aria-labelledby="h-auth" novalidate>
           <div id="auth-campo-nome" class="campo" hidden>
             <label id="auth-label-nome" for="auth-nome">Nome completo <span aria-hidden="true">*</span></label>
             <input id="auth-nome" name="nome" type="text" placeholder="Ex: João Pedro Oliveira" autocomplete="name" enterkeyhint="next" aria-describedby="auth-nome-erro">
@@ -172,20 +225,20 @@
             <span id="auth-senha-erro" class="erro-campo" aria-live="polite" hidden></span>
           </div>
 
-          <button id="auth-submit" type="submit" class="primario">Entrar</button>
+          <button id="auth-submit" type="submit" class="primario" data-role="motorista">Entrar</button>
           <button id="auth-toggle-modo" type="button" class="ghost">Criar conta</button>
         </form>
-
-        <p id="auth-nota" class="nota-contexto"></p>
       </div>
+
+      <p id="auth-nota" class="nota-contexto" data-role="motorista"></p>
     </section>
 
     <!-- ==================== TELA 3: PAINEL DO MOTORISTA ==================== -->
-    <section id="tela-motorista" class="tela-app" data-tela="motorista" aria-labelledby="h-motorista" hidden>
+    <section id="tela-motorista" class="tela-app" data-tela="motorista" data-mot-tab="mapa" aria-labelledby="h-motorista" hidden>
       <div class="barra-sub">
         <div>
           <h1 id="h-motorista">Painel do motorista</h1>
-          <p class="suave">Monitore a condição do asfalto e acompanhe seus protocolos</p>
+          <p class="suave">Monitore o asfalto e contribua com alertas</p>
         </div>
         <div class="barra-sub-acoes">
           <div class="abas-inline so-desktop" role="tablist" aria-label="Seções do motorista">
@@ -198,7 +251,7 @@
               Acompanhamento <span id="acomp-badge" class="pilula-n">0</span>
             </button>
           </div>
-          <button id="btn-abrir-reportar" type="button" class="primario">
+          <button id="btn-abrir-reportar" type="button" class="primario btn-cta-full">
             <svg class="ico" aria-hidden="true"><use href="#i-mais"/></svg>
             Reportar condição da via
           </button>
@@ -206,51 +259,67 @@
       </div>
 
       <div class="grade-app">
-        <section class="mapa-wrap card" aria-labelledby="t-mapa-mot">
-          <div class="mapa-topo">
-            <div>
-              <h2 id="t-mapa-mot">MAPA DAS RUAS</h2>
-              <p class="suave" id="mot-mapa-contagem">10 vias visíveis • toque em uma via</p>
+        <div class="mot-coluna-mapa">
+          <section id="card-filtros-mot" class="card filtro-card" aria-labelledby="t-filtros-mot">
+            <div class="filtro-cabecalho">
+              <h2 id="t-filtros-mot">Status das vias</h2>
+              <span class="filtro-sub">Filtre os marcadores</span>
             </div>
-            <div class="zoom-controles" role="group" aria-label="Controles de zoom do mapa">
-              <button type="button" data-zoom="in" data-alvo="motorista" aria-label="Aproximar mapa">+</button>
-              <button type="button" data-zoom="out" data-alvo="motorista" aria-label="Afastar mapa">−</button>
-              <button type="button" data-zoom="reset" data-alvo="motorista" aria-label="Centralizar mapa">
-                <svg class="ico" aria-hidden="true"><use href="#i-gps"/></svg>
-              </button>
-            </div>
-          </div>
+            <div id="filtros-motorista" class="filtros-grade" role="group" aria-label="Filtrar vias por status"></div>
+          </section>
 
-          <div class="mapa-palco">
-            <div class="mapa-camada" id="camada-mapa-motorista">
-              <svg id="mapa-motorista" class="mapa-svg" viewBox="0 0 400 300" role="group" aria-label="Mapa esquemático da cidade. Cada via é um botão selecionável."></svg>
+          <section id="card-mapa-mot" class="mapa-wrap card" aria-labelledby="t-mapa-mot">
+            <div class="mapa-topo">
+              <div>
+                <h2 id="t-mapa-mot" class="titulo-mapa">MAPA DAS RUAS</h2>
+                <p class="mapa-sub">(marcadores por status • toque no pino)</p>
+              </div>
+              <span class="badge-ao-vivo">Ao vivo</span>
             </div>
-          </div>
 
-          <div class="filtro-bloco">
-            <span class="filtro-rotulo">Status das vias (filtre o mapa e a lista)</span>
-            <div id="filtros-motorista" class="legenda" role="group" aria-label="Filtrar vias por status"></div>
-          </div>
-        </section>
+            <div class="mapa-palco">
+              <div class="mapa-camada" id="camada-mapa-motorista">
+                <svg id="mapa-motorista" class="mapa-svg" viewBox="0 0 400 300" role="group" aria-label="Mapa esquemático da cidade. Cada via é um botão selecionável."></svg>
+              </div>
+              <div class="zoom-controles" role="group" aria-label="Controles de zoom do mapa">
+                <button type="button" data-zoom="in" data-alvo="motorista" aria-label="Aproximar mapa">+</button>
+                <button type="button" data-zoom="out" data-alvo="motorista" aria-label="Afastar mapa">−</button>
+                <button type="button" data-zoom="reset" data-alvo="motorista" aria-label="Centralizar mapa">
+                  <svg class="ico" aria-hidden="true"><use href="#i-gps"/></svg>
+                </button>
+              </div>
+              <div class="mapa-contagem-overlay" id="mot-mapa-contagem">10 marcadores visíveis</div>
+            </div>
+          </section>
+        </div>
 
         <aside class="coluna-lateral">
           <section id="detalhe" class="card vazio" aria-label="Detalhe da via selecionada"></section>
 
-          <section id="painel-mot-mapa" class="card" aria-labelledby="t-lista-ruas">
-            <h2 id="t-lista-ruas">Vias monitoradas <span id="contagem" class="suave"></span></h2>
-            <search class="busca">
-              <svg class="ico" aria-hidden="true"><use href="#i-busca"/></svg>
-              <input id="busca" type="search" name="q" placeholder="Buscar rua ou avenida" aria-label="Buscar rua pelo nome" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-            </search>
-            <ul id="lista" class="lista"></ul>
+          <section id="painel-mot-mapa" class="card" data-aberto="false" aria-labelledby="t-lista-ruas">
+            <div class="lista-vias-topo">
+              <h2 id="t-lista-ruas">Vias monitoradas <span id="contagem" class="suave"></span></h2>
+              <button id="btn-toggle-lista-vias" type="button" class="btn-toggle-lista so-mobile" aria-expanded="false" aria-controls="lista-vias-corpo">
+                <span>Ver lista</span>
+                <svg class="ico" aria-hidden="true"><use href="#i-baixo"/></svg>
+              </button>
+            </div>
+            <div id="lista-vias-corpo">
+              <search class="busca">
+                <svg class="ico" aria-hidden="true"><use href="#i-busca"/></svg>
+                <input id="busca" type="search" name="q" placeholder="Buscar rua ou avenida" aria-label="Buscar rua pelo nome" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+              </search>
+              <ul id="lista" class="lista"></ul>
+            </div>
           </section>
 
           <section id="painel-mot-acomp" class="card" aria-labelledby="t-acomp" hidden>
             <div class="sec-cabecalho">
               <div>
-                <h2 id="t-acomp">Meus reportes e status</h2>
+                <h2 id="t-acomp" class="sec-rotulo">Meus reportes e status <span id="acomp-contagem-inline"></span></h2>
                 <p class="ajuda">Protocolos sincronizados em tempo real com a Prefeitura.</p>
               </div>
+              <button type="button" class="link-btn-sm so-mobile" data-mob-acao="mot-mapa">Ver no mapa</button>
             </div>
             <ul id="lista-acomp" class="lista"></ul>
           </section>
@@ -263,77 +332,86 @@
       <div class="barra-sub">
         <div>
           <h1 id="h-reportar">Reportar condição da via</h1>
-          <p class="suave">Informe o local, o problema e anexe até 3 fotos para envio imediato à Prefeitura</p>
+          <p class="suave">Preencha os dados e anexe fotos para enviar à Prefeitura.</p>
         </div>
-        <button id="btn-rep-voltar" type="button" class="ghost">
+        <button id="btn-rep-voltar" type="button" class="ghost so-desktop">
           <svg class="ico" aria-hidden="true"><use href="#i-voltar"/></svg>
           Voltar ao mapa
         </button>
       </div>
 
-      <form id="form-reportar" class="card form-pilha" aria-labelledby="h-reportar" novalidate>
-        <div class="campo">
-          <div class="campo-linha">
-            <label for="rep-rua">Localização da via <span aria-hidden="true">*</span></label>
-            <button id="btn-gps" type="button" class="btn-gps">
-              <svg class="ico" aria-hidden="true"><use href="#i-gps"/></svg>
-              Usar GPS
-            </button>
+      <form id="form-reportar" class="form-pilha" aria-labelledby="h-reportar" novalidate>
+        <div class="card form-pilha">
+          <div class="campo">
+            <div class="campo-linha">
+              <label for="rep-rua">Localização da via <span aria-hidden="true">*</span></label>
+              <button id="btn-gps" type="button" class="btn-gps">
+                <svg class="ico" aria-hidden="true"><use href="#i-gps"/></svg>
+                Usar GPS
+              </button>
+            </div>
+            <select id="rep-rua" name="ruaId" aria-describedby="rep-rua-erro" required></select>
+            <span id="rep-rua-erro" class="erro-campo" aria-live="polite" hidden></span>
           </div>
-          <select id="rep-rua" name="ruaId" aria-describedby="rep-rua-erro" required></select>
-          <span id="rep-rua-erro" class="erro-campo" aria-live="polite" hidden></span>
-        </div>
 
-        <div class="campo">
-          <label for="rep-ref">Ponto de referência / número (opcional)</label>
-          <input id="rep-ref" name="referencia" type="text" placeholder="Ex: Próximo ao nº 410, faixa da direita" autocomplete="street-address">
-        </div>
-
-        <div class="campo">
-          <span class="rotulo-grupo" id="lbl-grav">Condição observada <span aria-hidden="true">*</span></span>
-          <div id="rep-gravidade" class="opcoes-grade" role="radiogroup" aria-labelledby="lbl-grav"></div>
-        </div>
-
-        <div class="campo">
-          <span class="rotulo-grupo" id="lbl-tipo">Tipo de problema</span>
-          <div id="rep-tipos" class="chips" role="radiogroup" aria-labelledby="lbl-tipo"></div>
-        </div>
-
-        <div class="campo">
-          <label for="rep-desc">Descrição breve</label>
-          <textarea id="rep-desc" name="descricao" rows="3" placeholder="Descreva o tamanho do buraco, risco aos veículos ou observações úteis..."></textarea>
-        </div>
-
-        <div class="campo">
-          <div class="campo-linha">
-            <span class="rotulo-grupo">Cadastro de fotos</span>
-            <span id="rep-fotos-contagem" class="suave">0/3 fotos</span>
+          <div class="campo">
+            <label for="rep-ref">Ponto de referência / número (opcional)</label>
+            <input id="rep-ref" name="referencia" type="text" placeholder="Ex: Próximo ao nº 410, faixa da direita" autocomplete="street-address">
           </div>
-          <div id="rep-fotos" class="fotos-grade" aria-label="Espaços para fotos da ocorrência"></div>
-          <input id="rep-file-input" type="file" accept="image/*" hidden>
-          <div class="fotos-acoes">
-            <button id="btn-add-foto" type="button" class="ghost">+ Adicionar foto de exemplo</button>
-            <button id="btn-upload-foto" type="button" class="ghost">
-              <svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>
-              Enviar do dispositivo
-            </button>
+        </div>
+
+        <div class="card form-pilha">
+          <div class="campo">
+            <span class="rotulo-grupo" id="lbl-grav">Condição observada <span aria-hidden="true">*</span></span>
+            <div id="rep-gravidade" class="opcoes-grade" role="radiogroup" aria-labelledby="lbl-grav"></div>
+          </div>
+
+          <div class="campo">
+            <span class="rotulo-grupo" id="lbl-tipo">Tipo de problema</span>
+            <div id="rep-tipos" class="chips-grade" role="radiogroup" aria-labelledby="lbl-tipo"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="campo">
+            <label for="rep-desc">Descrição breve</label>
+            <textarea id="rep-desc" name="descricao" rows="2" placeholder="Descreva o tamanho do buraco, risco aos veículos ou ponto de referência..."></textarea>
+          </div>
+        </div>
+
+        <div class="card form-pilha">
+          <div class="campo">
+            <div class="campo-linha">
+              <span class="rotulo-grupo">Cadastro de fotos</span>
+              <span id="rep-fotos-contagem" class="suave">0/3 fotos</span>
+            </div>
+            <div id="rep-fotos" class="fotos-grade" aria-label="Espaços para fotos da ocorrência"></div>
+            <input id="rep-file-input" type="file" accept="image/*" hidden>
+            <div class="fotos-acoes">
+              <button id="btn-add-foto" type="button" class="btn-borda-escura">+ Adicionar foto</button>
+              <button id="btn-upload-foto" type="button" class="btn-galeria" aria-label="Enviar foto do dispositivo" title="Carregar imagem do aparelho">
+                <svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>
+                <span class="so-desktop">Enviar do dispositivo</span>
+              </button>
+            </div>
           </div>
         </div>
 
         <div class="form-rodape">
-          <button type="submit" class="primario">Enviar reporte</button>
+          <button type="submit" class="primario btn-cta-full">Enviar reporte</button>
         </div>
       </form>
     </section>
 
     <!-- ==================== TELA 5: PREFEITURA — RECLAMAÇÕES ==================== -->
-    <section id="tela-prefeitura-reclamacoes" class="tela-app" data-tela="prefeitura-reclamacoes" aria-labelledby="h-pref-rec" hidden>
-      <div class="barra-sub">
-        <div>
+    <section id="tela-prefeitura-reclamacoes" class="tela-app" data-tela="prefeitura-reclamacoes" data-pref-tab="reclamacoes" aria-labelledby="h-pref-rec" hidden>
+      <div class="barra-sub barra-sub-pref">
+        <div class="barra-sub-texto">
           <h1 id="h-pref-rec">Sessão de reclamações</h1>
-          <p class="suave">Triagem de protocolos recebidos e atualização sincronizada no mapa</p>
+          <p class="suave">Selecione uma ocorrência para triagem e atualização</p>
         </div>
         <div class="barra-sub-acoes">
+          <span id="rec-ativas-pill" class="pill-ativas">0 ativas</span>
           <div class="abas-inline so-desktop" role="navigation" aria-label="Módulos da Prefeitura">
             <button id="nav-pref-reclamacoes" type="button" aria-current="page" data-ir-tela="prefeitura-reclamacoes">
               <svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg>
@@ -355,9 +433,13 @@
       <div class="grade-app">
         <section class="mapa-wrap card" aria-labelledby="t-mapa-pref">
           <div class="mapa-topo">
-            <div>
-              <h2 id="t-mapa-pref">MAPA DAS RUAS</h2>
-              <p class="suave" id="pref-mapa-foco">Selecione uma reclamação ou via no mapa</p>
+            <h2 id="t-mapa-pref" class="titulo-mapa">MAPA DAS RUAS</h2>
+            <p class="mapa-foco" id="pref-mapa-foco">Foco: Todas</p>
+          </div>
+
+          <div class="mapa-palco">
+            <div class="mapa-camada" id="camada-mapa-prefeitura">
+              <svg id="mapa-prefeitura" class="mapa-svg" viewBox="0 0 400 300" role="group" aria-label="Mapa das vias para gestão da Prefeitura"></svg>
             </div>
             <div class="zoom-controles" role="group" aria-label="Controles de zoom do mapa">
               <button type="button" data-zoom="in" data-alvo="prefeitura" aria-label="Aproximar mapa">+</button>
@@ -366,12 +448,7 @@
                 <svg class="ico" aria-hidden="true"><use href="#i-gps"/></svg>
               </button>
             </div>
-          </div>
-
-          <div class="mapa-palco">
-            <div class="mapa-camada" id="camada-mapa-prefeitura">
-              <svg id="mapa-prefeitura" class="mapa-svg" viewBox="0 0 400 300" role="group" aria-label="Mapa das vias para gestão da Prefeitura"></svg>
-            </div>
+            <div class="mapa-contagem-overlay" id="pref-mapa-contagem">10 vias</div>
           </div>
 
           <div class="legenda-estatica" aria-label="Legenda do mapa">
@@ -382,25 +459,26 @@
           </div>
         </section>
 
-        <aside class="coluna-lateral">
-          <section id="triagem" class="card" aria-label="Detalhes e atualização da reclamação"></section>
-
-          <section class="card" aria-labelledby="t-protocolos">
-            <h2 id="t-protocolos">Protocolos recebidos <span id="n-rec" class="suave"></span></h2>
-            <p class="ajuda">Ordenados por urgência (abertas primeiro) e data.</p>
+        <aside class="coluna-lateral pref-coluna-lateral">
+          <section id="card-protocolos" class="card" aria-labelledby="t-protocolos">
+            <div class="sec-cabecalho">
+              <h2 id="t-protocolos" class="sec-rotulo">Protocolos recebidos <span id="n-rec" class="suave"></span></h2>
+            </div>
             <div id="filtros-rec" class="chips" role="group" aria-label="Filtrar protocolos por status"></div>
             <ol id="lista-reclamacoes" class="lista fila"></ol>
           </section>
+
+          <section id="triagem" class="card" aria-label="Detalhes e atualização da reclamação"></section>
         </aside>
       </div>
     </section>
 
     <!-- ==================== TELA 6: PREFEITURA — OBRAS E STATUS ==================== -->
     <section id="tela-prefeitura-obras" class="tela-app" data-tela="prefeitura-obras" aria-labelledby="h-pref-obras" hidden>
-      <div class="barra-sub">
+      <div class="barra-sub so-desktop">
         <div>
-          <h1 id="h-pref-obras">Cadastro de obras e status das ruas</h1>
-          <p class="suave">Publique informações de obras públicas e atualize a situação das vias</p>
+          <h1 id="h-pref-obras">Obras e status das ruas</h1>
+          <p class="suave">Publique intervenções públicas e atualize a situação das vias</p>
         </div>
         <div class="barra-sub-acoes">
           <div class="abas-inline so-desktop" role="navigation" aria-label="Módulos da Prefeitura">
@@ -413,7 +491,7 @@
               Obras e Status
             </button>
           </div>
-          <button id="btn-obras-voltar" type="button" class="ghost so-mobile">
+          <button id="btn-obras-voltar" type="button" class="ghost so-desktop">
             <svg class="ico" aria-hidden="true"><use href="#i-voltar"/></svg>
             Voltar às reclamações
           </button>
@@ -421,65 +499,63 @@
       </div>
 
       <div class="grade-dupla">
-        <div class="coluna-pilha">
-          <form id="form-obra" class="card form-pilha" aria-labelledby="t-cad-obra" novalidate>
-            <div class="sec-cabecalho">
-              <h2 id="t-cad-obra">Cadastro de obras</h2>
-              <span id="n-obras" class="suave">0 cadastradas</span>
-            </div>
-
-            <div class="campo">
-              <label for="obra-via">Via <span aria-hidden="true">*</span></label>
-              <select id="obra-via" name="ruaId" required></select>
-            </div>
-
-            <div class="campo">
-              <label for="obra-tipo">Tipo de obra <span aria-hidden="true">*</span></label>
-              <input id="obra-tipo" name="tipo" type="text" list="tipos-obra-sug" placeholder="Ex: Recapeamento asfáltico / Tapa-buraco emergencial" aria-describedby="obra-tipo-erro" required>
-              <datalist id="tipos-obra-sug">
-                <option value="Recapeamento asfáltico">
-                <option value="Tapa-buraco emergencial">
-                <option value="Recuperação de drenagem e bueiro">
-                <option value="Fresagem e nova sinalização">
-              </datalist>
-              <span id="obra-tipo-erro" class="erro-campo" aria-live="polite" hidden></span>
-            </div>
-
-            <div class="campo">
-              <label for="obra-empresa">Empresa responsável <span aria-hidden="true">*</span></label>
-              <input id="obra-empresa" name="empresa" type="text" placeholder="Ex: Construtora ViaNorte S/A" aria-describedby="obra-empresa-erro" required>
-              <span id="obra-empresa-erro" class="erro-campo" aria-live="polite" hidden></span>
-            </div>
-
-            <div class="campo">
-              <label for="obra-prazo">Prazo previsto <span aria-hidden="true">*</span></label>
-              <input id="obra-prazo" name="prazo" type="text" placeholder="Ex: 15 dias úteis (até 15/12/2026)" aria-describedby="obra-prazo-erro" required>
-              <span id="obra-prazo-erro" class="erro-campo" aria-live="polite" hidden></span>
-            </div>
-
-            <button type="submit" class="primario">Cadastrar obra</button>
-          </form>
-
-          <section class="card" aria-labelledby="t-obras-pub">
-            <h2 id="t-obras-pub">Obras cadastradas (Transparência)</h2>
-            <p class="ajuda">Visíveis aos motoristas ao selecionar a via no mapa.</p>
-            <ul id="lista-obras" class="lista"></ul>
-          </section>
-        </div>
-
-        <section class="card coluna-pilha" aria-labelledby="t-status-ruas">
-          <div>
-            <h2 id="t-status-ruas">Atualização de status das ruas</h2>
-            <p class="ajuda">Selecione uma via e defina o estágio da intervenção.</p>
+        <form id="form-obra" class="card form-pilha" aria-labelledby="t-cad-obra" novalidate>
+          <div class="sec-cabecalho">
+            <h2 id="t-cad-obra">Cadastro de obras</h2>
+            <span id="n-obras" class="pill-azul">0 cadastradas</span>
           </div>
 
-          <ul id="lista-status-ruas" class="lista"></ul>
+          <div class="campo">
+            <label for="obra-via">Via <span aria-hidden="true">*</span></label>
+            <select id="obra-via" name="ruaId" required></select>
+          </div>
+
+          <div class="campo">
+            <label for="obra-tipo">Tipo de obra <span aria-hidden="true">*</span></label>
+            <input id="obra-tipo" name="tipo" type="text" list="tipos-obra-sug" placeholder="Ex: Tapa-buraco emergencial / Recapeamento" aria-describedby="obra-tipo-erro" required>
+            <datalist id="tipos-obra-sug">
+              <option value="Recapeamento asfáltico">
+              <option value="Tapa-buraco emergencial">
+              <option value="Recuperação de drenagem e bueiro">
+              <option value="Fresagem e nova sinalização">
+            </datalist>
+            <span id="obra-tipo-erro" class="erro-campo" aria-live="polite" hidden></span>
+          </div>
+
+          <div class="campo">
+            <label for="obra-empresa">Empresa responsável <span aria-hidden="true">*</span></label>
+            <input id="obra-empresa" name="empresa" type="text" placeholder="Ex: Construtora ViaNorte S/A" aria-describedby="obra-empresa-erro" required>
+            <span id="obra-empresa-erro" class="erro-campo" aria-live="polite" hidden></span>
+          </div>
+
+          <div class="campo">
+            <label for="obra-prazo">Prazo previsto <span aria-hidden="true">*</span></label>
+            <input id="obra-prazo" name="prazo" type="text" placeholder="Ex: 15 dias úteis (até 15/12/2026)" aria-describedby="obra-prazo-erro" required>
+            <span id="obra-prazo-erro" class="erro-campo" aria-live="polite" hidden></span>
+          </div>
+
+          <button type="submit" class="primario btn-cta-full">Cadastrar obra</button>
+        </form>
+
+        <section id="card-status-ruas" class="card coluna-pilha" aria-labelledby="t-status-ruas">
+          <div>
+            <h2 id="t-status-ruas">Atualização de status das ruas</h2>
+            <p class="ajuda">Selecione a via e defina a situação da intervenção.</p>
+          </div>
+
+          <ul id="lista-status-ruas" class="lista lista-status-vias"></ul>
 
           <div class="painel-status-obra">
             <span class="rotulo-grupo" id="status-rua-alvo">Novo status da via</span>
             <div id="seletor-status-obra" class="status-opcoes" role="radiogroup" aria-labelledby="status-rua-alvo"></div>
             <div id="area-salvar-status"></div>
           </div>
+        </section>
+
+        <section id="card-obras-lista" class="card" aria-labelledby="t-obras-pub">
+          <h2 id="t-obras-pub">Obras cadastradas (Transparência)</h2>
+          <p class="ajuda">Visíveis aos motoristas ao selecionar a via no mapa.</p>
+          <ul id="lista-obras" class="lista"></ul>
         </section>
       </div>
     </section>
@@ -491,23 +567,37 @@
   <dialog id="modal-sobre" class="modal-sobre" closedby="any" aria-labelledby="modal-sobre-titulo">
     <div class="modal-card">
       <div class="d-topo">
-        <div>
-          <h1 id="modal-sobre-titulo">Sobre o ViaAlerta</h1>
-          <p class="suave">Monitoramento Urbano de Vias</p>
+        <div class="modal-cabecalho-esq">
+          <span class="modal-ico-alerta" aria-hidden="true">
+            <svg class="ico"><use href="#i-alerta"/></svg>
+          </span>
+          <div>
+            <h1 id="modal-sobre-titulo">Sobre o ViaAlerta</h1>
+            <p class="suave">Monitoramento Urbano de Vias</p>
+          </div>
         </div>
         <button id="btn-fechar-sobre" type="button" class="fechar-sempre" aria-label="Fechar janela Sobre">
           <svg class="ico" aria-hidden="true"><use href="#i-fechar"/></svg>
         </button>
       </div>
-      <p>
+      <p class="modal-desc">
         O <strong>ViaAlerta</strong> conecta motoristas, cidadãos e equipes técnicas da Prefeitura em um fluxo transparente de zeladoria asfáltica.
       </p>
       <ol class="passos-sobre">
-        <li><strong>Georreferenciamento rápido:</strong> registre buracos e afundamentos com até 3 evidências fotográficas.</li>
-        <li><strong>Triagem municipal:</strong> a Prefeitura acompanha protocolos no mapa, atualiza status e prioriza demandas.</li>
-        <li><strong>Transparência pública:</strong> motoristas visualizam empresa responsável, tipo de intervenção e prazos previstos.</li>
+        <li>
+          <span class="passo-num" data-cor="1">1</span>
+          <div><strong>Georreferenciamento rápido:</strong> registre buracos e afundamentos com até 3 evidências fotográficas.</div>
+        </li>
+        <li>
+          <span class="passo-num" data-cor="2">2</span>
+          <div><strong>Triagem municipal:</strong> a Prefeitura analisa protocolos no mapa, atualiza status e programa frentes de obra.</div>
+        </li>
+        <li>
+          <span class="passo-num" data-cor="3">3</span>
+          <div><strong>Transparência pública:</strong> acompanhe empresa responsável, tipo de intervenção e prazos no mapa.</div>
+        </li>
       </ol>
-      <button id="btn-sobre-entrar" type="button" class="primario" autofocus>Acessar Plataforma</button>
+      <button id="btn-sobre-entrar" type="button" class="primario btn-cta-full" autofocus>Acessar Plataforma</button>
     </div>
   </dialog>
 

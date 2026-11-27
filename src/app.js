@@ -11,16 +11,16 @@ const NOME_REC = { aberta: 'Aberta', analise: 'Em análise', resolvida: 'Resolvi
 const NOME_OBRA = { em_obra: 'Em obra', programada: 'Programada', concluida: 'Concluída' };
 
 const GEO_RUAS = [
-  { id: 'r1', d: 'M20 150H380', rx: 250, ry: 150, rot: 0, label: 'Av. Beira Rio' },
-  { id: 'r2', d: 'M100 20V280', rx: 100, ry: 10, rot: 0, label: 'Rua das Flores' },
-  { id: 'r3', d: 'M200 20V280', rx: 200, ry: 10, rot: 0, label: 'Rua do Comércio' },
-  { id: 'r4', d: 'M300 20V280', rx: 300, ry: 10, rot: 0, label: 'Av. Brasil' },
-  { id: 'r5', d: 'M20 60H380', rx: 250, ry: 60, rot: 0, label: 'Rua XV de Novembro' },
-  { id: 'r6', d: 'M20 240H380', rx: 150, ry: 240, rot: 0, label: 'Rua da Paz' },
-  { id: 'r7', d: 'M150 60V150', rx: 150, ry: 125, rot: -90, label: 'Tv. Norte' },
-  { id: 'r8', d: 'M350 150V240', rx: 350, ry: 195, rot: -90, label: 'Rua do Porto' },
-  { id: 'r9', d: 'M100 105H300', rx: 250, ry: 105, rot: 0, label: 'Rua Alta' },
-  { id: 'r10', d: 'M100 195H300', rx: 250, ry: 195, rot: 0, label: 'Rua Baixa' },
+  { id: 'r1', d: 'M20 150H380', px: 140, py: 150, short: 'Av. Beira Rio' },
+  { id: 'r2', d: 'M100 20V280', px: 100, py: 196, short: 'R. das Flores' },
+  { id: 'r3', d: 'M200 20V280', px: 200, py: 42, short: 'R. Comércio' },
+  { id: 'r4', d: 'M300 20V280', px: 300, py: 132, short: 'Av. Brasil' },
+  { id: 'r5', d: 'M20 60H380', px: 258, py: 60, short: 'R. XV Nov.' },
+  { id: 'r6', d: 'M20 240H380', px: 150, py: 240, short: 'Rua da Paz' },
+  { id: 'r7', d: 'M150 60V150', px: 150, py: 96, short: 'Tv. Norte' },
+  { id: 'r8', d: 'M350 150V240', px: 350, py: 198, short: 'R. do Porto' },
+  { id: 'r9', d: 'M100 105H300', px: 242, py: 105, short: 'Rua Alta' },
+  { id: 'r10', d: 'M100 195H300', px: 242, py: 195, short: 'Rua Baixa' },
 ];
 
 const QUARTEIROES = [
@@ -36,6 +36,7 @@ const getLS = k => { try { return localStorage.getItem(k); } catch { return null
 const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch { /* modo privado */ } };
 
 let estado = S.carregar(localStorage);
+let svgGradSeq = 0;
 
 const ui = {
   tela: getLS('viaalerta-tela') || 'landing',
@@ -43,6 +44,8 @@ const ui = {
   authRole: 'motorista',
   authModo: 'login',
   motTab: 'mapa',
+  prefTab: 'reclamacoes',
+  listaViasAberta: false,
   filtrosMot: { boa: true, regular: true, ruim: true, obra: true },
   busca: '',
   selRua: null,
@@ -86,19 +89,67 @@ function badgeRec(s) {
 }
 
 function fotoSVG(variante = 'pothole') {
+  const uid = ++svgGradSeq;
   const mapa = {
-    pothole: `<svg viewBox="0 0 240 130" aria-hidden="true"><rect width="240" height="130" fill="#273447"/><rect x="0" y="18" width="240" height="5" fill="#f5c518" opacity=".85"/><path d="M40 80L78 68L114 64M166 72L204 88" stroke="#0f172a" stroke-width="2" fill="none"/><path d="M68 80C62 60 98 52 134 56C168 60 182 76 164 94C146 110 88 110 72 93Z" fill="#64748b"/><path d="M76 81C72 66 100 58 132 62C160 65 170 78 156 91C142 103 94 103 79 90Z" fill="#0f172a"/><polygon points="200,36 191,64 209,64" fill="#f97316"/><rect x="193" y="49" width="14" height="4" fill="#fff"/></svg>`,
-    cracks: `<svg viewBox="0 0 240 130" aria-hidden="true"><rect width="240" height="130" fill="#334155"/><path d="M0 104H240" stroke="#e2e8f0" stroke-width="4" stroke-dasharray="16 12" opacity=".75"/><path d="M32 32L76 50L116 42L160 62L210 46M76 50L66 84L108 94L134 70L116 42M134 70L170 86L194 66" stroke="#0f172a" stroke-width="2.2" fill="none"/><rect x="164" y="16" width="58" height="20" rx="4" fill="#1d4ed8"/><text x="193" y="29" font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle">EM OBRA</text></svg>`,
-    sinkhole: `<svg viewBox="0 0 240 130" aria-hidden="true"><rect width="240" height="130" fill="#293548"/><rect width="240" height="24" fill="#cbd5e1"/><ellipse cx="120" cy="76" rx="66" ry="30" fill="#1e293b"/><rect x="92" y="56" width="56" height="34" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="3"/><path d="M104 60V86M120 60V86M136 60V86" stroke="#475569" stroke-width="3"/><path d="M56 74Q88 92 120 93T184 72" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" fill="none"/></svg>`,
-    wear: `<svg viewBox="0 0 240 130" aria-hidden="true"><rect width="240" height="130" fill="#3b485e"/><rect x="114" y="0" width="12" height="130" fill="#facc15" opacity=".5"/><path d="M48 26Q88 58 64 108M174 22Q152 72 182 114" stroke="#1e293b" stroke-width="2" fill="none"/></svg>`,
-    paved: `<svg viewBox="0 0 240 130" aria-hidden="true"><rect width="240" height="130" fill="#1e293b"/><rect x="116" y="10" width="8" height="26" rx="2" fill="#f8fafc"/><rect x="116" y="52" width="8" height="26" rx="2" fill="#f8fafc"/><rect x="116" y="94" width="8" height="26" rx="2" fill="#f8fafc"/><circle cx="194" cy="28" r="14" fill="#16a34a"/><path d="M188 28l4 4 9-9" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+    pothole: `<svg viewBox="0 0 240 130" aria-hidden="true">
+      <defs>
+        <linearGradient id="asf-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
+        <radialGradient id="bur-${uid}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#090d16"/><stop offset="75%" stop-color="#1e293b"/><stop offset="100%" stop-color="#475569"/></radialGradient>
+      </defs>
+      <rect width="240" height="130" fill="url(#asf-${uid})"/>
+      <rect x="0" y="18" width="240" height="5" fill="#f59e0b" opacity=".85"/>
+      <path d="M40 80L78 68L114 64M166 72L204 88M85 104L105 94" stroke="#0f172a" stroke-width="2" fill="none" opacity=".7"/>
+      <path d="M68 80C62 60 98 52 134 56C168 60 182 76 164 94C146 110 88 110 72 93Z" fill="#64748b"/>
+      <path d="M74 81C70 66 98 58 130 62C160 65 172 78 158 92C144 105 92 104 77 90Z" fill="url(#bur-${uid})"/>
+      <ellipse cx="122" cy="82" rx="26" ry="9" fill="#0f172a" opacity=".8"/>
+      <circle cx="96" cy="74" r="2.2" fill="#94a3b8"/>
+      <circle cx="145" cy="72" r="2.5" fill="#94a3b8"/>
+      <circle cx="115" cy="67" r="1.8" fill="#cbd5e1"/>
+      <polygon points="198,36 189,64 207,64" fill="#f97316"/>
+      <rect x="191" y="49" width="14" height="4" fill="#fff"/>
+      <ellipse cx="198" cy="65" rx="11" ry="3" fill="#ea580c"/>
+    </svg>`,
+    cracks: `<svg viewBox="0 0 240 130" aria-hidden="true">
+      <rect width="240" height="130" fill="#334155"/>
+      <path d="M0 104H240" stroke="#e2e8f0" stroke-width="4" stroke-dasharray="16 12" opacity=".75"/>
+      <path d="M32 32L76 50L116 42L160 62L210 46M76 50L66 84L108 94L134 70L116 42M134 70L170 86L194 66M66 84L42 100" stroke="#0f172a" stroke-width="2.2" fill="none"/>
+      <path d="M84 54L128 48L138 80L80 86Z" fill="#1e293b" opacity=".65"/>
+      <rect x="164" y="16" width="58" height="20" rx="4" fill="#f97316"/>
+      <text x="193" y="29" font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle">EM OBRA</text>
+    </svg>`,
+    sinkhole: `<svg viewBox="0 0 240 130" aria-hidden="true">
+      <rect width="240" height="130" fill="#293548"/>
+      <rect width="240" height="24" fill="#cbd5e1"/>
+      <rect y="24" width="240" height="5" fill="#94a3b8"/>
+      <ellipse cx="120" cy="76" rx="66" ry="30" fill="#1e293b"/>
+      <rect x="92" y="56" width="56" height="34" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="3"/>
+      <path d="M104 60V86M120 60V86M136 60V86" stroke="#475569" stroke-width="3"/>
+      <path d="M56 74Q88 92 120 93T184 72" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+    </svg>`,
+    wear: `<svg viewBox="0 0 240 130" aria-hidden="true">
+      <rect width="240" height="130" fill="#3b485e"/>
+      <rect x="114" y="0" width="12" height="130" fill="#fbbf24" opacity=".45"/>
+      <path d="M48 26Q88 58 64 108M174 22Q152 72 182 114" stroke="#1e293b" stroke-width="2" fill="none" opacity=".6"/>
+      <circle cx="92" cy="60" r="14" fill="#1e293b" opacity=".45"/>
+      <circle cx="152" cy="88" r="18" fill="#1e293b" opacity=".4"/>
+    </svg>`,
+    paved: `<svg viewBox="0 0 240 130" aria-hidden="true">
+      <rect width="240" height="130" fill="#1e293b"/>
+      <rect x="116" y="10" width="8" height="26" rx="2" fill="#f8fafc"/>
+      <rect x="116" y="52" width="8" height="26" rx="2" fill="#f8fafc"/>
+      <rect x="116" y="94" width="8" height="26" rx="2" fill="#f8fafc"/>
+      <rect x="18" y="0" width="4" height="130" fill="#f59e0b"/>
+      <rect x="218" y="0" width="4" height="130" fill="#f59e0b"/>
+      <circle cx="194" cy="28" r="14" fill="#10b981"/>
+      <path d="M188 28l4 4 9-9" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </svg>`,
   };
   return mapa[variante] || mapa.pothole;
 }
 
 function toast(msg, ok = true) {
   const el = $('#toast');
-  el.innerHTML = `<span class="t-ico" data-ok="${ok}"><svg class="ico" aria-hidden="true"><use href="#${ok ? 'i-boa' : 'i-ruim'}"/></svg></span><span>${esc(msg)}</span>`;
+  el.innerHTML = `<span class="t-ico" data-ok="${ok}"><svg class="ico" aria-hidden="true"><use href="#${ok ? 'i-boa' : 'i-alerta'}"/></svg></span><span>${esc(msg)}</span>`;
   el.classList.add('on');
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove('on'), 2800);
@@ -207,23 +258,34 @@ function comprimirImagem(file, maxDim = 640, qualidade = 0.78) {
 }
 
 function montarEstruturaMapa(svgEl) {
-  const qRects = QUARTEIROES.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>`).join('');
-  const gruposRuas = GEO_RUAS.map(g =>
-    `<g class="rua" data-id="${g.id}" tabindex="0" role="button"><path class="anel" d="${g.d}"/><path class="via" d="${g.d}"/><path class="hit" d="${g.d}"/></g>`,
-  ).join('');
-  const rotulos = GEO_RUAS.map(g =>
-    g.rot
-      ? `<text transform="translate(${g.rx} ${g.ry}) rotate(${g.rot})">${esc(g.label)}</text>`
-      : `<text x="${g.rx}" y="${g.ry}">${esc(g.label)}</text>`,
-  ).join('');
+  const qRects = QUARTEIROES.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`).join('');
+  const gruposRuas = GEO_RUAS.map(g => `
+    <g class="rua" data-id="${g.id}" tabindex="0" role="button">
+      <path class="anel" d="${g.d}"/>
+      <path class="pista" d="${g.d}"/>
+      <path class="via" d="${g.d}"/>
+      <path class="hit" d="${g.d}"/>
+      <g class="pino" transform="translate(${g.px}, ${g.py})">
+        <circle class="pino-pulso" cx="0" cy="0" r="17"/>
+        <circle class="pino-anel" cx="0" cy="0" r="13.5"/>
+        <ellipse class="pino-sombra" cx="0" cy="10.5" rx="6" ry="2.2"/>
+        <circle class="pino-circ" cx="0" cy="0" r="9.5"/>
+        <g class="pino-ico"></g>
+        <g class="pino-tag" transform="translate(0, -17)">
+          <rect x="-29" y="-7.5" width="58" height="13" rx="4"/>
+          <text x="0" y="-1">${esc(g.short)}</text>
+        </g>
+      </g>
+    </g>
+  `).join('');
 
   svgEl.innerHTML = `
     <rect class="fundo" width="400" height="300"/>
     <g class="quarteiroes" aria-hidden="true">
       ${qRects}
-      <rect class="parque" x="18" y="22" width="68" height="26" rx="6"/>
+      <rect class="parque" x="18" y="22" width="68" height="26" rx="8"/>
       <text class="parque-lbl" x="52" y="38">Parque Central</text>
-      <rect class="parque" x="314" y="22" width="68" height="26" rx="6"/>
+      <rect class="parque" x="314" y="22" width="68" height="26" rx="8"/>
       <text class="parque-lbl" x="348" y="38">Praça Norte</text>
     </g>
     <g aria-hidden="true">
@@ -231,14 +293,31 @@ function montarEstruturaMapa(svgEl) {
       <path class="rio-c" d="M 62 0 C 56 90, 74 175, 60 300"/>
       <text class="rio-lbl" x="53" y="255" transform="rotate(-86 53 255)">RIO CACHOEIRA</text>
     </g>
+    <g class="vias-sec" aria-hidden="true">
+      <path d="M20 105H100 M300 105H380 M20 195H100 M350 60V150"/>
+    </g>
+    <g class="mapa-rotulos" aria-hidden="true">
+      <text x="32" y="57">RUA XV DE NOVEMBRO</text>
+      <text x="218" y="147">AV. BEIRA RIO</text>
+      <text x="220" y="237">RUA DA PAZ</text>
+    </g>
     <g class="ruas-camada">${gruposRuas}</g>
-    <g class="rotulos" aria-hidden="true">${rotulos}</g>
   `;
+}
+
+function glyphPino(estadoVia) {
+  if (estadoVia === 'boa') {
+    return '<path d="M-3.5 0.2 L-1 2.7 L3.8 -2.3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  if (estadoVia === 'obra') {
+    return '<path d="M-3.2 3.2 L0 -3.6 L3.2 3.2 Z" fill="#fff"/>';
+  }
+  return '<rect x="-1" y="-4" width="2" height="5" rx="1" fill="#fff"/><circle cx="0" cy="3.2" r="1.2" fill="#fff"/>';
 }
 
 function atualizarMapa(svgId, { selecionadaId, filtroEstados }) {
   const svg = $(svgId);
-  if (!svg) return;
+  if (!svg) return 0;
   const camada = svg.querySelector('.ruas-camada');
   const focoAnterior = document.activeElement;
   let visiveis = 0;
@@ -253,6 +332,11 @@ function atualizarMapa(svgId, { selecionadaId, filtroEstados }) {
     g.classList.toggle('dim', !visivel);
     g.setAttribute('aria-label', `${r.nome}: ${NOME_ESTADO[r.estado]}${r.reports ? `, ${r.reports} reportes` : ''}`);
     g.setAttribute('aria-pressed', String(r.id === selecionadaId));
+    const ico = g.querySelector('.pino-ico');
+    if (ico && ico.dataset.estado !== r.estado) {
+      ico.dataset.estado = r.estado;
+      ico.innerHTML = glyphPino(r.estado);
+    }
     if (r.id === selecionadaId && camada && g.parentNode === camada) {
       camada.appendChild(g);
     }
@@ -362,11 +446,27 @@ function sincronizarSelectsVias() {
 function renderHeader() {
   const emLanding = ui.tela === 'landing';
   const emAuth = ui.tela === 'auth';
+  const emRep = ui.tela === 'reportar';
+  const emObras = ui.tela === 'prefeitura-obras';
   const emApp = !emLanding && !emAuth;
+  const temaPref = ui.tela === 'prefeitura-reclamacoes' || emObras;
+
+  document.body.dataset.telaAtiva = ui.tela;
+  const topo = $('.topo');
+  if (topo) topo.dataset.temaTopo = temaPref ? 'prefeitura' : 'claro';
 
   $('#topo-landing').hidden = !emLanding;
   $('#topo-auth').hidden = !emAuth;
-  $('#topo-app').hidden = !emApp;
+  $('#topo-reportar').hidden = !emRep;
+  $('#topo-obras').hidden = !emObras;
+
+  const topoApp = $('#topo-app');
+  topoApp.hidden = !emApp;
+  topoApp.classList.toggle('so-desktop', emRep || emObras);
+  $('#topo-reportar').classList.toggle('so-mobile', emRep);
+  $('#topo-obras').classList.toggle('so-mobile', emObras);
+
+  $('#btn-perfil-pill').textContent = ui.perfil === 'prefeitura' ? 'Prefeitura • Gestão' : 'Motorista / Cidadão';
 
   $$('#perfil [role="radio"]').forEach(btn => {
     const ativo = btn.dataset.valor === ui.perfil;
@@ -375,45 +475,53 @@ function renderHeader() {
   });
 
   const navMobile = $('#nav-mobile');
-  navMobile.hidden = !emApp;
-  document.body.classList.toggle('com-nav-mobile', emApp);
+  const comNavMobile = ui.tela === 'motorista' || ui.tela === 'prefeitura-reclamacoes';
+  navMobile.hidden = !comNavMobile;
+  document.body.classList.toggle('com-nav-mobile', comNavMobile);
 
-  if (emApp) {
-    if (ui.perfil === 'motorista') {
-      const nAcomp = estado.reclamacoes.filter(r => r.minha).length;
-      navMobile.innerHTML = `
-        <button type="button" data-mob-acao="mot-mapa" ${ui.tela === 'motorista' && ui.motTab === 'mapa' ? 'aria-current="page"' : ''}>
-          <svg class="ico" aria-hidden="true"><use href="#i-mapa"/></svg>Mapa
-        </button>
-        <button type="button" data-mob-acao="mot-acomp" ${ui.tela === 'motorista' && ui.motTab === 'acompanhamento' ? 'aria-current="page"' : ''}>
-          <svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg>Reportes (${nAcomp})
-        </button>
-        <button type="button" data-ir-tela="reportar" ${ui.tela === 'reportar' ? 'aria-current="page"' : ''}>
-          <svg class="ico" aria-hidden="true"><use href="#i-mais"/></svg>Reportar
-        </button>
-        <button type="button" data-ir-tela="landing">
-          <svg class="ico" aria-hidden="true"><use href="#i-sair"/></svg>Sair
-        </button>
-      `;
-    } else {
-      navMobile.innerHTML = `
-        <button type="button" data-ir-tela="prefeitura-reclamacoes" ${ui.tela === 'prefeitura-reclamacoes' ? 'aria-current="page"' : ''}>
-          <svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg>Reclamações
-        </button>
-        <button type="button" data-ir-tela="prefeitura-obras" ${ui.tela === 'prefeitura-obras' ? 'aria-current="page"' : ''}>
-          <svg class="ico" aria-hidden="true"><use href="#i-obra"/></svg>Obras e Status
-        </button>
-        <button type="button" data-ir-tela="landing">
-          <svg class="ico" aria-hidden="true"><use href="#i-sair"/></svg>Sair
-        </button>
-      `;
-    }
+  if (ui.tela === 'motorista') {
+    const nAcomp = estado.reclamacoes.filter(r => r.minha).length;
+    navMobile.innerHTML = `
+      <button type="button" data-mob-acao="mot-mapa" ${ui.motTab === 'mapa' ? 'aria-current="page"' : ''}>
+        <svg class="ico" aria-hidden="true"><use href="#i-mapa"/></svg>
+        <span>Mapa</span>
+      </button>
+      <button type="button" data-mob-acao="mot-acomp" ${ui.motTab === 'acompanhamento' ? 'aria-current="page"' : ''}>
+        <svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg>
+        <span>Acompanhamento</span>
+        <span class="nav-badge">${nAcomp}</span>
+      </button>
+      <button type="button" data-ir-tela="landing">
+        <svg class="ico" aria-hidden="true"><use href="#i-sair"/></svg>
+        <span>Sair</span>
+      </button>
+    `;
+  } else if (ui.tela === 'prefeitura-reclamacoes') {
+    navMobile.innerHTML = `
+      <button type="button" data-pref-tab="mapa" ${ui.prefTab === 'mapa' ? 'aria-current="page"' : ''}>
+        <svg class="ico" aria-hidden="true"><use href="#i-mapa"/></svg>
+        <span>Mapa</span>
+      </button>
+      <button type="button" data-pref-tab="reclamacoes" ${ui.prefTab === 'reclamacoes' ? 'aria-current="page"' : ''}>
+        <svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg>
+        <span>Reclamações</span>
+      </button>
+      <button type="button" data-ir-tela="prefeitura-obras">
+        <svg class="ico" aria-hidden="true"><use href="#i-obra"/></svg>
+        <span>Obras</span>
+      </button>
+      <button type="button" data-ir-tela="landing">
+        <svg class="ico" aria-hidden="true"><use href="#i-sair"/></svg>
+        <span>Sair</span>
+      </button>
+    `;
   }
 }
 
 function renderLanding() {
   const res = S.resumo(estado.ruas);
   const abertas = estado.reclamacoes.filter(r => r.status !== 'resolvida').length;
+  $('#landing-vias-count').textContent = `${estado.ruas.length} vias monitoradas`;
   $('#landing-stats').innerHTML = `
     <div class="hero-stat"><strong>${estado.ruas.length}</strong><span>Vias monitoradas</span></div>
     <div class="hero-stat"><strong>${abertas}</strong><span>Protocolos ativos</span></div>
@@ -433,16 +541,23 @@ function renderAuth() {
   });
 
   $('#auth-subtitulo').textContent = isReg
-    ? 'Preencha os dados para criar sua conta de acesso demonstrativo.'
+    ? 'Preencha os dados para criar sua conta institucional.'
     : 'Selecione seu perfil de acesso para entrar no sistema.';
   $('#auth-campo-nome').hidden = !isReg;
   $('#auth-label-nome').innerHTML = `${isMot ? 'Nome completo' : 'Nome / Matrícula funcional'} <span aria-hidden="true">*</span>`;
   $('#auth-nome').placeholder = isMot ? 'Ex: João Pedro Oliveira' : 'Ex: Eng. Ana Paula • Mat. 40912';
   $('#auth-senha').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
   $('#auth-dica-demo').hidden = isReg;
-  $('#auth-submit').textContent = isReg ? 'Finalizar e Entrar' : 'Entrar';
-  $('#auth-toggle-modo').textContent = isReg ? 'Já tenho conta — voltar ao Login' : 'Criar conta';
-  $('#auth-nota').innerHTML = isMot
+
+  const submitBtn = $('#auth-submit');
+  submitBtn.textContent = isReg ? 'Finalizar e Entrar' : 'Entrar';
+  submitBtn.dataset.role = ui.authRole;
+
+  $('#auth-toggle-modo').textContent = isReg ? 'Já tenho conta • Voltar ao Login' : 'Criar conta';
+
+  const nota = $('#auth-nota');
+  nota.dataset.role = ui.authRole;
+  nota.innerHTML = isMot
     ? '<strong>Perfil Motorista / Cidadão:</strong> abre o mapa interativo, filtros por status, envio de reportes com fotos e acompanhamento de protocolos.'
     : '<strong>Perfil Prefeitura:</strong> abre a sessão de reclamações, triagem de status, cadastro de obras públicas e atualização de vias.';
   limparErrosAuth();
@@ -450,29 +565,42 @@ function renderAuth() {
 
 function renderMotorista() {
   const res = S.resumo(estado.ruas);
+  $('#tela-motorista').dataset.motTab = ui.motTab;
+
   const visiveisMapa = atualizarMapa('#mapa-motorista', {
     selecionadaId: ui.selRua,
     filtroEstados: ui.filtrosMot,
   });
   aplicarZoom('motorista');
-  $('#mot-mapa-contagem').textContent = `${visiveisMapa} ${visiveisMapa === 1 ? 'via visível' : 'vias visíveis'} • toque em uma via no mapa`;
+  $('#mot-mapa-contagem').textContent = `${visiveisMapa} ${visiveisMapa === 1 ? 'marcador visível' : 'marcadores visíveis'}`;
 
   $('#filtros-motorista').innerHTML = S.ESTADOS.map(e => `
-    <button type="button" data-filtro-mot="${e}" aria-pressed="${ui.filtrosMot[e]}">
-      <i class="amostra" data-estado="${e}" aria-hidden="true"></i>
-      <svg class="ico" aria-hidden="true"><use href="#${ICO_ESTADO[e]}"/></svg>
-      ${NOME_ESTADO[e]} (${res[e]})
-    </button>
+    <label class="filtro-check-card">
+      <input type="checkbox" class="filtro-check" data-filtro-mot="${e}" ${ui.filtrosMot[e] ? 'checked' : ''}>
+      <span class="ponto-cor" data-estado="${e}" aria-hidden="true"></span>
+      <span class="filtro-nome">${NOME_ESTADO[e]}</span>
+      <span class="filtro-qtd">${res[e]}</span>
+    </label>
   `).join('');
 
   const meus = estado.reclamacoes.filter(r => r.minha);
   $('#acomp-badge').textContent = String(meus.length);
+  $('#acomp-contagem-inline').textContent = `(${meus.length})`;
   $('#tab-mot-mapa').setAttribute('aria-selected', String(ui.motTab === 'mapa'));
   $('#tab-mot-acomp').setAttribute('aria-selected', String(ui.motTab === 'acompanhamento'));
   $('#painel-mot-mapa').hidden = ui.motTab !== 'mapa';
   $('#painel-mot-acomp').hidden = ui.motTab !== 'acompanhamento';
 
-  // Detalhe da rua selecionada (card no desktop, bottom sheet no mobile)
+  // Painel colapsável de vias no mobile
+  const painelMapa = $('#painel-mot-mapa');
+  painelMapa.dataset.aberto = String(ui.listaViasAberta);
+  const toggleBtn = $('#btn-toggle-lista-vias');
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-expanded', String(ui.listaViasAberta));
+    toggleBtn.querySelector('span').textContent = ui.listaViasAberta ? 'Ocultar' : 'Ver lista';
+  }
+
+  // Detalhe da rua selecionada (card no desktop, floating bottom sheet no mobile)
   const rua = estado.ruas.find(r => r.id === ui.selRua);
   const detalhe = $('#detalhe');
   detalhe.classList.toggle('vazio', !rua);
@@ -483,7 +611,7 @@ function renderMotorista() {
       <div class="d-vazio">
         <svg class="ico" aria-hidden="true"><use href="#i-toque"/></svg>
         <b>Nenhuma via selecionada</b>
-        <p>Toque em uma via no mapa ou na lista para ver fotos, obras vinculadas e reportar.</p>
+        <p>Toque em um pino no mapa ou em uma via da lista para ver fotos, obras e reportar.</p>
       </div>
     `;
   } else {
@@ -492,18 +620,21 @@ function renderMotorista() {
     const fotos = recRecente?.fotos?.length
       ? recRecente.fotos
       : [{ label: `Foto ilustrativa de ${rua.nome}`, variante: rua.fotoPadrao, dataUrl: null }];
+    const regTexto = tempoRelativo(recRecente?.criadoEm || rua.atualizadoEm);
+
     const evidenciaHtml = fotos.length > 1
       ? `<div class="evidencia-galeria">${fotos.map(f => `<div class="evidencia-caixa">${f.dataUrl ? `<img src="${esc(f.dataUrl)}" alt="${esc(f.label)}">` : fotoSVG(f.variante)}</div>`).join('')}</div>`
-      : `<div class="evidencia-caixa">${fotos[0].dataUrl ? `<img src="${esc(fotos[0].dataUrl)}" alt="${esc(fotos[0].label)}">` : fotoSVG(fotos[0].variante)}</div>`;
+      : `<div class="evidencia-caixa">${fotos[0].dataUrl ? `<img src="${esc(fotos[0].dataUrl)}" alt="${esc(fotos[0].label)}">` : fotoSVG(fotos[0].variante)}<span class="evidencia-selo">Registro: ${esc(regTexto)}</span></div>`;
 
     detalhe.innerHTML = `
       <div class="d-topo">
         <div>
-          <h2>${esc(rua.nome)}</h2>
           <div class="badges-linha">
             ${badgeEstado(rua.estado)}
             ${recRecente ? badgeRec(recRecente.status) : ''}
           </div>
+          <h2>${esc(rua.nome)}</h2>
+          ${recRecente ? `<p class="suave">${esc(recRecente.tipoProblema)}</p>` : ''}
         </div>
         <button type="button" class="fechar" data-fechar-detalhe aria-label="Fechar detalhe da via">
           <svg class="ico" aria-hidden="true"><use href="#i-fechar"/></svg>
@@ -511,28 +642,27 @@ function renderMotorista() {
       </div>
 
       ${evidenciaHtml}
-      <p>${esc(rua.descricao)}</p>
+      <p class="d-desc">${esc(rua.descricao)}</p>
 
-      <dl class="d-dados">
-        <div><dt>Reportes ativos</dt><dd>${rua.reports} ${rua.reports === 1 ? 'reporte' : 'reportes'}</dd></div>
-        <div><dt>Atualizado</dt><dd>${tempoRelativo(rua.atualizadoEm)}</dd></div>
-        <div><dt>Intervenção</dt><dd>${NOME_OBRA[rua.statusObra]}</dd></div>
-      </dl>
+      <div class="d-meta-inline">
+        <span><strong>${rua.reports}</strong> ${rua.reports === 1 ? 'reporte' : 'reportes'}</span>
+        <span>• ${tempoRelativo(rua.atualizadoEm)}</span>
+        <span>• ${NOME_OBRA[rua.statusObra]}</span>
+      </div>
 
       ${obra ? `
         <div class="obra-box">
           <strong>Obra pública vinculada: ${esc(obra.tipo)}</strong>
-          <span>Empresa: <b>${esc(obra.empresa)}</b></span>
-          <span>Prazo: <b>${esc(obra.prazo)}</b> • Status: <b>${NOME_OBRA[obra.status]}</b></span>
+          <span>Empresa: <b>${esc(obra.empresa)}</b> • Prazo: <b>${esc(obra.prazo)}</b></span>
         </div>
       ` : ''}
 
       ${rua.estado === 'obra'
         ? '<p class="aviso">Esta via está em obra. Novos reportes ficam indisponíveis até a conclusão.</p>'
         : `<div class="acoes">
-            <button type="button" class="primario" data-abrir-reportar-rua="${rua.id}">Reportar com foto e detalhes</button>
-            <button type="button" class="ghost" data-reporte-rapido="ruim" data-rua="${rua.id}">Reporte rápido: ruim</button>
-            <button type="button" class="ghost" data-reporte-rapido="regular" data-rua="${rua.id}">Reporte rápido: regular</button>
+            <button type="button" class="primario" data-abrir-reportar-rua="${rua.id}">Reportar com foto</button>
+            <button type="button" class="ghost" data-reporte-rapido="ruim" data-rua="${rua.id}">Rápido: ruim</button>
+            <button type="button" class="ghost" data-reporte-rapido="regular" data-rua="${rua.id}">Rápido: regular</button>
           </div>`
       }
     `;
@@ -541,7 +671,7 @@ function renderMotorista() {
   // Lista filtrada de vias
   const termo = norm(ui.busca);
   const filtradas = estado.ruas.filter(r => ui.filtrosMot[r.estado] && (!termo || norm(r.nome).includes(termo)));
-  $('#contagem').textContent = `(${filtradas.length} de ${estado.ruas.length})`;
+  $('#contagem').textContent = `(${filtradas.length})`;
   $('#lista').innerHTML = filtradas.length
     ? filtradas.map(r => `
         <li>
@@ -568,15 +698,15 @@ function renderMotorista() {
           <li class="card-acomp">
             <div class="card-acomp-topo">
               <div>
-                <span class="suave">Protocolo #${rec.numero} • ${tempoRelativo(rec.criadoEm)}</span>
+                <span class="card-acomp-prot">Protocolo #${rec.numero} • ${tempoRelativo(rec.criadoEm)}</span>
                 <h3>${esc(rec.ruaNome)}</h3>
               </div>
               ${badgeRec(rec.status)}
             </div>
             <p class="suave">${esc(rec.tipoProblema)}${rec.referencia ? ` — ${esc(rec.referencia)}` : ''}</p>
-            <p>${esc(rec.descricao)}</p>
+            <p class="d-desc">${esc(rec.descricao)}</p>
             <div class="card-acomp-rodape">
-              ${viaAtual ? badgeEstado(viaAtual.estado) : ''}
+              ${viaAtual ? `<span class="via-dot-lbl"><span class="ponto-cor" data-estado="${viaAtual.estado}" aria-hidden="true"></span>Via: ${NOME_ESTADO[viaAtual.estado]}</span>` : '<span></span>'}
               <button type="button" class="link-btn" data-ver-no-mapa="${rec.ruaId}">Localizar no mapa →</button>
             </div>
           </li>
@@ -589,13 +719,13 @@ function renderReportar() {
   sincronizarSelectsVias();
 
   $('#rep-gravidade').innerHTML = [
-    { v: 'ruim', titulo: 'Ruim (urgente)', desc: 'Buraco fundo, afundamento ou alto risco' },
-    { v: 'regular', titulo: 'Regular (atenção)', desc: 'Trincas, remendos ou desgaste moderado' },
+    { v: 'ruim', titulo: 'Ruim (urgente)', desc: 'Buraco fundo ou risco' },
+    { v: 'regular', titulo: 'Regular', desc: 'Trincas ou desgaste' },
   ].map(op => `
     <button type="button" class="opcao-card" role="radio" aria-checked="${ui.repGravidade === op.v}" data-rep-grav="${op.v}">
       ${badgeEstado(op.v)}
       <strong>${op.titulo}</strong>
-      <span>${op.desc}</span>
+      <span class="opcao-desc">${op.desc}</span>
     </button>
   `).join('');
 
@@ -625,10 +755,13 @@ function renderReportar() {
 }
 
 function renderPrefeituraReclamacoes() {
+  $('#tela-prefeitura-reclamacoes').dataset.prefTab = ui.prefTab;
+
   const res = S.resumo(estado.ruas);
   const ordenadas = S.reclamacoesOrdenadas(estado.reclamacoes);
   const ativas = ordenadas.filter(r => r.status !== 'resolvida').length;
   $('#rec-badge').textContent = String(ativas);
+  $('#rec-ativas-pill').textContent = `${ativas} ${ativas === 1 ? 'ativa' : 'ativas'}`;
 
   $('#resumo').innerHTML = S.ESTADOS.map(e => {
     const pct = Math.round((res[e] / estado.ruas.length) * 100);
@@ -647,17 +780,18 @@ function renderPrefeituraReclamacoes() {
   const filtroMapa = ui.filtroKpi
     ? Object.fromEntries(S.ESTADOS.map(e => [e, e === ui.filtroKpi]))
     : null;
-  atualizarMapa('#mapa-prefeitura', {
+  const visiveisPref = atualizarMapa('#mapa-prefeitura', {
     selecionadaId: recSel?.ruaId || null,
     filtroEstados: filtroMapa,
   });
   aplicarZoom('prefeitura');
+  $('#pref-mapa-contagem').textContent = `${visiveisPref} ${visiveisPref === 1 ? 'via visível' : 'vias visíveis'}`;
 
   $('#pref-mapa-foco').textContent = recSel
-    ? `Foco: Reclamação #${recSel.numero} — ${recSel.ruaNome}`
-    : 'Selecione uma reclamação ou via no mapa';
+    ? `Foco: #${recSel.numero} — ${recSel.ruaNome}`
+    : 'Foco: Todas';
 
-  // Painel de triagem da reclamação selecionada
+  // Painel de triagem ("Atualizar status" em destaque no topo + evidência compacta)
   const triagem = $('#triagem');
   if (!recSel) {
     triagem.innerHTML = '<p class="vazio-lista">Nenhuma reclamação cadastrada.</p>';
@@ -666,40 +800,34 @@ function renderPrefeituraReclamacoes() {
     const fotos = recSel.fotos?.length
       ? recSel.fotos
       : [{ label: 'Sem foto anexada', variante: ruaAlvo?.fotoPadrao || 'pothole', dataUrl: null }];
+    const capa = fotos[0];
 
     triagem.innerHTML = `
-      <div class="d-topo">
-        <div>
-          <span class="suave">Reclamação #${recSel.numero} • ${tempoRelativo(recSel.criadoEm)}</span>
-          <h2>${esc(recSel.ruaNome)}</h2>
-        </div>
-        ${badgeRec(recSel.status)}
+      <div class="triagem-topo">
+        <h2>Atualizar status</h2>
+        <span class="triagem-sub">Reclamação ${recSel.numero} (${esc(recSel.ruaNome)})</span>
       </div>
 
-      <div class="badges-linha">
-        ${ruaAlvo ? badgeEstado(ruaAlvo.estado) : ''}
-        <span class="suave">${esc(recSel.tipoProblema)}${recSel.referencia ? ` • ${esc(recSel.referencia)}` : ''}</span>
-      </div>
-
-      <div class="evidencia-galeria">
-        ${fotos.map(f => `
-          <div class="evidencia-caixa">
-            ${f.dataUrl ? `<img src="${esc(f.dataUrl)}" alt="${esc(f.label)}">` : fotoSVG(f.variante)}
-          </div>
+      <div class="status-opcoes" role="group" aria-label="Status da reclamação">
+        ${S.STATUS_RECLAMACAO.map(st => `
+          <button type="button" data-upd-rec="${recSel.id}" data-status="${st}" aria-pressed="${recSel.status === st}">
+            ${NOME_REC[st]}
+          </button>
         `).join('')}
       </div>
 
-      <p>${esc(recSel.descricao)}</p>
-      <p class="suave">Enviado por: <strong>${esc(recSel.autor)}</strong></p>
-
-      <div class="campo">
-        <span class="rotulo-grupo">Atualizar status da reclamação</span>
-        <div class="status-opcoes" role="group" aria-label="Status da reclamação">
-          ${S.STATUS_RECLAMACAO.map(st => `
-            <button type="button" data-upd-rec="${recSel.id}" data-status="${st}" aria-pressed="${recSel.status === st}">
-              ${NOME_REC[st]}
-            </button>
-          `).join('')}
+      <div class="triagem-evidencia-row">
+        <div class="evidencia-caixa">
+          ${capa.dataUrl ? `<img src="${esc(capa.dataUrl)}" alt="${esc(capa.label)}">` : fotoSVG(capa.variante)}
+        </div>
+        <div class="triagem-evidencia-info">
+          <div class="badges-linha">
+            ${ruaAlvo ? badgeEstado(ruaAlvo.estado) : ''}
+            ${badgeRec(recSel.status)}
+          </div>
+          <strong>${esc(recSel.tipoProblema)}${recSel.referencia ? ` • ${esc(recSel.referencia)}` : ''}</strong>
+          <p class="d-desc">${esc(recSel.descricao)}</p>
+          <span class="suave">Por ${esc(recSel.autor)} • ${tempoRelativo(recSel.criadoEm)}</span>
         </div>
       </div>
 
@@ -737,7 +865,7 @@ function renderPrefeituraReclamacoes() {
     ? listaFiltrada.map(rec => `
         <li>
           <button type="button" class="item" data-sel-rec="${rec.id}" ${rec.id === ui.selRec ? 'aria-current="true"' : ''}>
-            <span class="item-nome">Reclamação #${rec.numero} — ${esc(rec.ruaNome)}</span>
+            <span class="item-nome">Reclamação ${rec.numero}. ${esc(rec.ruaNome)}</span>
             ${badgeRec(rec.status)}
             <span class="item-meta">
               <span>${esc(rec.tipoProblema)}</span>
@@ -775,12 +903,11 @@ function renderPrefeituraObras() {
   $('#lista-status-ruas').innerHTML = estado.ruas.map(r => `
     <li>
       <button type="button" class="item" data-sel-rua-obra="${r.id}" ${r.id === ui.selRuaObra ? 'aria-current="true"' : ''}>
-        <span class="item-nome">${esc(r.nome)}</span>
-        ${badgeEstado(r.estado)}
-        <span class="item-meta">
-          <span>Intervenção: ${NOME_OBRA[r.statusObra]}</span>
-          ${r.reports ? `<span>• ${r.reports} ${r.reports === 1 ? 'reporte' : 'reportes'}</span>` : ''}
+        <span class="item-esq">
+          <span class="ponto-cor" data-estado="${r.estado}" aria-hidden="true"></span>
+          <span class="item-nome">${esc(r.nome)}</span>
         </span>
+        <span class="item-pill">${NOME_OBRA[r.statusObra]}</span>
       </button>
     </li>
   `).join('');
@@ -805,7 +932,7 @@ function renderPrefeituraObras() {
       </div>
     `;
   } else {
-    areaSalvar.innerHTML = `<button type="button" class="primario" data-salvar-status style="width:100%">Salvar status</button>`;
+    areaSalvar.innerHTML = '<button type="button" class="btn-salvar-escuro" data-salvar-status>Salvar status</button>';
   }
 }
 
@@ -897,6 +1024,7 @@ if (modalSobre && !('closedBy' in HTMLDialogElement.prototype)) {
 
 $('#btn-marca').addEventListener('click', () => irParaTela('landing'));
 $('#btn-sobre').addEventListener('click', () => abrirModalSobre(true));
+$('#btn-sobre-rodape').addEventListener('click', () => abrirModalSobre(true));
 $('#btn-fechar-sobre').addEventListener('click', () => abrirModalSobre(false));
 $('#btn-sobre-entrar').addEventListener('click', () => { abrirModalSobre(false); irParaTela('auth'); });
 
@@ -908,6 +1036,11 @@ $('#btn-sair').addEventListener('click', () => irParaTela('landing'));
 $('#btn-abrir-reportar').addEventListener('click', () => irParaTela('reportar'));
 $('#btn-rep-voltar').addEventListener('click', () => irParaTela('motorista'));
 $('#btn-obras-voltar').addEventListener('click', () => irParaTela('prefeitura-reclamacoes'));
+$('#btn-perfil-pill').addEventListener('click', () => alternarPerfil(ui.perfil === 'motorista' ? 'prefeitura' : 'motorista'));
+$('#btn-toggle-lista-vias').addEventListener('click', () => {
+  ui.listaViasAberta = !ui.listaViasAberta;
+  renderMotorista();
+});
 
 $('#reset').addEventListener('click', () => {
   ui.selRua = null;
@@ -918,8 +1051,11 @@ $('#reset').addEventListener('click', () => {
   ui.repRuaId = null;
   ui.repFotos = [];
   ui.selRuaObra = 'r1';
-  ui.statusObraSel = 'programada';
+  ui.statusObraSel = 'em_obra';
   ui.confirmandoConclusao = false;
+  ui.motTab = 'mapa';
+  ui.prefTab = 'reclamacoes';
+  ui.listaViasAberta = false;
   ui.zoom = { motorista: 1, prefeitura: 1 };
   ui.pan = { motorista: { x: 0, y: 0 }, prefeitura: { x: 0, y: 0 } };
   if ($('#busca')) $('#busca').value = '';
@@ -975,9 +1111,21 @@ $('#auth-form').addEventListener('submit', e => {
   toast(`Acesso ativo como ${rotulo}.`);
 });
 
-// Tela 3: Busca
+// Tela 3: Busca e checkboxes de filtro
 $('#busca').addEventListener('input', e => {
   ui.busca = e.target.value;
+  renderMotorista();
+});
+
+$('#filtros-motorista').addEventListener('change', e => {
+  const chk = e.target.closest('input[data-filtro-mot]');
+  if (!chk) return;
+  const k = chk.dataset.filtroMot;
+  ui.filtrosMot[k] = chk.checked;
+  if (ui.selRua) {
+    const r = estado.ruas.find(x => x.id === ui.selRua);
+    if (r && !ui.filtrosMot[r.estado]) ui.selRua = null;
+  }
   renderMotorista();
 });
 
@@ -1131,6 +1279,14 @@ document.addEventListener('click', e => {
     return;
   }
 
+  const prefTabBtn = e.target.closest('[data-pref-tab]');
+  if (prefTabBtn) {
+    ui.prefTab = prefTabBtn.dataset.prefTab;
+    renderHeader();
+    renderPrefeituraReclamacoes();
+    return;
+  }
+
   const motTab = e.target.closest('[data-mot-tab]');
   if (motTab) {
     ui.motTab = motTab.dataset.motTab;
@@ -1156,18 +1312,6 @@ document.addEventListener('click', e => {
     return;
   }
 
-  const filtroMot = e.target.closest('[data-filtro-mot]');
-  if (filtroMot) {
-    const k = filtroMot.dataset.filtroMot;
-    ui.filtrosMot[k] = !ui.filtrosMot[k];
-    if (ui.selRua) {
-      const r = estado.ruas.find(x => x.id === ui.selRua);
-      if (r && !ui.filtrosMot[r.estado]) ui.selRua = null;
-    }
-    renderMotorista();
-    return;
-  }
-
   const ruaSvg = e.target.closest('.rua');
   if (ruaSvg) {
     if (Date.now() - ui.lastDragEndedAt < 120) return;
@@ -1181,7 +1325,7 @@ document.addEventListener('click', e => {
         ui.selRec = recDaRua.id;
         renderPrefeituraReclamacoes();
       } else {
-        toast('Sem reclamações registradas para esta via. Use "Obras e Status" para gerenciá-la.');
+        toast('Sem reclamações registradas para esta via. Use "Obras" para gerenciá-la.');
       }
     }
     return;
