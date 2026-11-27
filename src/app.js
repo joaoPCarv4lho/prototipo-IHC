@@ -159,6 +159,9 @@ function irParaTela(novaTela, { focarMain = true } = {}) {
   ui.tela = novaTela;
   if (novaTela === 'motorista' || novaTela === 'reportar') ui.perfil = 'motorista';
   if (novaTela === 'prefeitura-reclamacoes' || novaTela === 'prefeitura-obras') ui.perfil = 'prefeitura';
+  if (novaTela === 'prefeitura-obras') {
+    ui.statusObraSel = estado.ruas.find(r => r.id === ui.selRuaObra)?.statusObra || 'programada';
+  }
   ui.confirmandoConclusao = false;
   setLS('viaalerta-tela', ui.tela);
   setLS('viaalerta-perfil', ui.perfil);
@@ -260,21 +263,24 @@ function comprimirImagem(file, maxDim = 640, qualidade = 0.78) {
 function montarEstruturaMapa(svgEl) {
   const qRects = QUARTEIROES.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`).join('');
   const gruposRuas = GEO_RUAS.map(g => `
-    <g class="rua" data-id="${g.id}" tabindex="0" role="button">
+    <g class="rua" data-id="${g.id}">
       <path class="anel" d="${g.d}"/>
       <path class="pista" d="${g.d}"/>
       <path class="via" d="${g.d}"/>
       <path class="hit" d="${g.d}"/>
-      <g class="pino" transform="translate(${g.px}, ${g.py})">
-        <circle class="pino-pulso" cx="0" cy="0" r="17"/>
-        <circle class="pino-anel" cx="0" cy="0" r="13.5"/>
-        <ellipse class="pino-sombra" cx="0" cy="10.5" rx="6" ry="2.2"/>
-        <circle class="pino-circ" cx="0" cy="0" r="9.5"/>
-        <g class="pino-ico"></g>
-        <g class="pino-tag" transform="translate(0, -17)">
-          <rect x="-29" y="-7.5" width="58" height="13" rx="4"/>
-          <text x="0" y="-1">${esc(g.short)}</text>
-        </g>
+    </g>
+  `).join('');
+
+  const gruposPinos = GEO_RUAS.map(g => `
+    <g class="pino-grupo" data-id="${g.id}" tabindex="0" role="button" transform="translate(${g.px}, ${g.py})">
+      <circle class="pino-pulso" cx="0" cy="0" r="17"/>
+      <circle class="pino-anel" cx="0" cy="0" r="13.5"/>
+      <ellipse class="pino-sombra" cx="0" cy="10.5" rx="6" ry="2.2"/>
+      <circle class="pino-circ" cx="0" cy="0" r="9.5"/>
+      <g class="pino-ico"></g>
+      <g class="pino-tag" transform="translate(0, -17)">
+        <rect x="-29" y="-7.5" width="58" height="13" rx="4"/>
+        <text x="0" y="-1">${esc(g.short)}</text>
       </g>
     </g>
   `).join('');
@@ -302,6 +308,7 @@ function montarEstruturaMapa(svgEl) {
       <text x="220" y="237">RUA DA PAZ</text>
     </g>
     <g class="ruas-camada">${gruposRuas}</g>
+    <g class="pinos-camada">${gruposPinos}</g>
   `;
 }
 
@@ -318,7 +325,8 @@ function glyphPino(estadoVia) {
 function atualizarMapa(svgId, { selecionadaId, filtroEstados }) {
   const svg = $(svgId);
   if (!svg) return 0;
-  const camada = svg.querySelector('.ruas-camada');
+  const camadaRuas = svg.querySelector('.ruas-camada');
+  const camadaPinos = svg.querySelector('.pinos-camada');
   const focoAnterior = document.activeElement;
   let visiveis = 0;
 
@@ -330,21 +338,33 @@ function atualizarMapa(svgId, { selecionadaId, filtroEstados }) {
     g.dataset.estado = r.estado;
     g.classList.toggle('sel', r.id === selecionadaId);
     g.classList.toggle('dim', !visivel);
-    g.setAttribute('tabindex', visivel ? '0' : '-1');
-    g.setAttribute('aria-hidden', String(!visivel));
-    g.setAttribute('aria-label', `${r.nome}: ${NOME_ESTADO[r.estado]}${r.reports ? `, ${r.reports} reportes` : ''}`);
-    g.setAttribute('aria-pressed', String(r.id === selecionadaId));
-    const ico = g.querySelector('.pino-ico');
+    if (r.id === selecionadaId && camadaRuas && g.parentNode === camadaRuas) {
+      camadaRuas.appendChild(g);
+    }
+  });
+
+  svg.querySelectorAll('.pino-grupo').forEach(p => {
+    const r = estado.ruas.find(x => x.id === p.dataset.id);
+    if (!r) return;
+    const visivel = !filtroEstados || filtroEstados[r.estado];
+    p.dataset.estado = r.estado;
+    p.classList.toggle('sel', r.id === selecionadaId);
+    p.classList.toggle('dim', !visivel);
+    p.setAttribute('tabindex', visivel ? '0' : '-1');
+    p.setAttribute('aria-hidden', String(!visivel));
+    p.setAttribute('aria-label', `${r.nome}: ${NOME_ESTADO[r.estado]}${r.reports ? `, ${r.reports} reportes` : ''}`);
+    p.setAttribute('aria-pressed', String(r.id === selecionadaId));
+    const ico = p.querySelector('.pino-ico');
     if (ico && ico.dataset.estado !== r.estado) {
       ico.dataset.estado = r.estado;
       ico.innerHTML = glyphPino(r.estado);
     }
-    if (r.id === selecionadaId && camada && g.parentNode === camada) {
-      camada.appendChild(g);
+    if (r.id === selecionadaId && camadaPinos && p.parentNode === camadaPinos) {
+      camadaPinos.appendChild(p);
     }
   });
 
-  if (focoAnterior && focoAnterior.classList?.contains('rua') && document.activeElement !== focoAnterior) {
+  if (focoAnterior && focoAnterior.classList?.contains('pino-grupo') && document.activeElement !== focoAnterior) {
     focoAnterior.focus({ preventScroll: true });
   }
   return visiveis;
@@ -379,6 +399,7 @@ function configurarPanMapa(alvo) {
   let origY = 0;
 
   palco.addEventListener('pointerdown', e => {
+    if (e.target.closest('.zoom-controles')) return;
     if (ui.zoom[alvo] <= 1 || e.button > 0) return;
     ativo = true;
     moved = false;
@@ -567,7 +588,7 @@ function renderAuth() {
 
 function renderMotorista() {
   const res = S.resumo(estado.ruas);
-  $('#tela-motorista').dataset.motTab = ui.motTab;
+  $('#tela-motorista').dataset.abaAtiva = ui.motTab;
 
   const visiveisMapa = atualizarMapa('#mapa-motorista', {
     selecionadaId: ui.selRua,
@@ -771,7 +792,7 @@ function renderReportar() {
 }
 
 function renderPrefeituraReclamacoes() {
-  $('#tela-prefeitura-reclamacoes').dataset.prefTab = ui.prefTab;
+  $('#tela-prefeitura-reclamacoes').dataset.abaAtiva = ui.prefTab;
 
   const res = S.resumo(estado.ruas);
   const ordenadas = S.reclamacoesOrdenadas(estado.reclamacoes);
@@ -815,7 +836,12 @@ function renderPrefeituraReclamacoes() {
   // Painel de triagem ("Atualizar status" em destaque no topo + evidência compacta)
   const triagem = $('#triagem');
   if (!recSel) {
-    triagem.innerHTML = '<p class="vazio-lista">Nenhuma reclamação cadastrada.</p>';
+    triagem.innerHTML = `
+      <div class="vazio-lista">
+        <span>Nenhuma reclamação neste filtro.</span>
+        ${(ui.filtroRec !== 'todas' || ui.filtroKpi) ? '<button type="button" class="ghost" data-limpar-filtros-pref>Mostrar todos os protocolos</button>' : ''}
+      </div>
+    `;
   } else {
     const ruaAlvo = estado.ruas.find(r => r.id === recSel.ruaId);
     const fotos = recSel.fotos?.length
@@ -891,7 +917,10 @@ function renderPrefeituraReclamacoes() {
           </button>
         </li>
       `).join('')
-    : '<li class="vazio-lista">Nenhum protocolo neste filtro.</li>';
+    : `<li class="vazio-lista">
+        <span>Nenhum protocolo neste filtro.</span>
+        ${(ui.filtroRec !== 'todas' || ui.filtroKpi) ? '<button type="button" class="ghost" data-limpar-filtros-pref>Mostrar todos os protocolos</button>' : ''}
+      </li>`;
 }
 
 function renderPrefeituraObras() {
@@ -1219,9 +1248,10 @@ $('#form-reportar').addEventListener('submit', e => {
 
   if (ok) {
     const nova = estado.reclamacoes[0];
+    const viaAtualizada = estado.ruas.find(r => r.id === ruaId);
     ui.selRua = ruaId;
     ui.selRec = nova?.id || ui.selRec;
-    ui.filtrosMot[ui.repGravidade] = true;
+    if (viaAtualizada) ui.filtrosMot[viaAtualizada.estado] = true;
     ui.motTab = 'mapa';
     ui.repFotos = [];
     ui.repRuaId = null;
@@ -1297,7 +1327,7 @@ document.addEventListener('click', e => {
     return;
   }
 
-  const prefTabBtn = e.target.closest('[data-pref-tab]');
+  const prefTabBtn = e.target.closest('button[data-pref-tab]');
   if (prefTabBtn) {
     ui.prefTab = prefTabBtn.dataset.prefTab;
     renderHeader();
@@ -1305,7 +1335,7 @@ document.addEventListener('click', e => {
     return;
   }
 
-  const motTab = e.target.closest('[data-mot-tab]');
+  const motTab = e.target.closest('button[data-mot-tab]');
   if (motTab) {
     ui.motTab = motTab.dataset.motTab;
     render();
@@ -1330,7 +1360,14 @@ document.addEventListener('click', e => {
     return;
   }
 
-  const ruaSvg = e.target.closest('.rua');
+  if (e.target.closest('[data-limpar-filtros-pref]')) {
+    ui.filtroRec = 'todas';
+    ui.filtroKpi = null;
+    renderPrefeituraReclamacoes();
+    return;
+  }
+
+  const ruaSvg = e.target.closest('.pino-grupo, .rua');
   if (ruaSvg) {
     if (ruaSvg.classList.contains('dim')) return;
     if (Date.now() - ui.lastDragEndedAt < 120) return;
@@ -1342,6 +1379,9 @@ document.addEventListener('click', e => {
       const recDaRua = S.reclamacoesOrdenadas(estado.reclamacoes).find(r => r.ruaId === id);
       if (recDaRua) {
         ui.selRec = recDaRua.id;
+        if (ui.filtroRec !== 'todas' && recDaRua.status !== ui.filtroRec) {
+          ui.filtroRec = 'todas';
+        }
         renderPrefeituraReclamacoes();
       } else {
         toast('Sem reclamações registradas para esta via. Use "Obras" para gerenciá-la.');
@@ -1451,6 +1491,9 @@ document.addEventListener('click', e => {
     if (r) ui.statusObraSel = r.statusObra;
     ui.confirmandoConclusao = false;
     renderPrefeituraObras();
+    if (selRuaObra.classList.contains('link-btn')) {
+      $('#card-status-ruas')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
     return;
   }
 
@@ -1493,7 +1536,7 @@ document.addEventListener('click', e => {
 
 // Acessibilidade por teclado (ruas, Esc, setas nos radiogroups)
 document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('rua')) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('pino-grupo')) {
     e.preventDefault();
     e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     return;

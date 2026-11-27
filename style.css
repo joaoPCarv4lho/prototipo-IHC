@@ -1075,48 +1075,50 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .rua .anel { stroke: var(--casing-borda); stroke-width: 12.5; transition: stroke-width .15s, stroke .15s; }
 .rua .pista { stroke: var(--casing); stroke-width: 10.5; }
 .rua .via { stroke: #94a3b8; stroke-width: 3.5; opacity: .55; transition: stroke-width .15s, opacity .15s; }
-.rua .hit { stroke: transparent; stroke-width: 30; pointer-events: stroke; }
+.rua .hit { stroke: transparent; stroke-width: 18; pointer-events: stroke; }
 .rua[data-estado="boa"] .via { stroke: var(--m-boa); }
 .rua[data-estado="regular"] .via { stroke: var(--m-regular); }
 .rua[data-estado="ruim"] .via { stroke: var(--m-ruim); }
 .rua[data-estado="obra"] .via { stroke: var(--m-obra); stroke-dasharray: 6 4; stroke-linecap: butt; }
 .rua:hover .via, .rua.sel .via { stroke-width: 5.5; opacity: .95; }
-.rua:focus { outline: none; }
-.rua:focus-visible .anel { stroke: var(--foco); stroke-width: 16; }
 .rua.sel .anel { stroke: var(--sel); stroke-width: 14.5; }
 .rua.dim { cursor: default; }
 .rua.dim .via { opacity: 0; }
-.rua.dim .pino { opacity: 0; visibility: hidden; pointer-events: none; }
 .rua.dim .hit { pointer-events: none; }
 
+.pino-grupo { cursor: pointer; transition: opacity .2s; }
+.pino-grupo:focus { outline: none; }
+.pino-grupo:focus-visible .pino-anel { display: block; stroke: var(--foco); stroke-width: 2.5; }
+.pino-grupo.dim { opacity: 0; visibility: hidden; pointer-events: none; }
+
 .pino-pulso { display: none; opacity: .28; transform-origin: center; transform-box: fill-box; }
-.rua.sel .pino-pulso { display: block; }
+.pino-grupo.sel .pino-pulso { display: block; }
 @media (prefers-reduced-motion: no-preference) {
-  .rua.sel .pino-pulso { animation: pulseRing 2s infinite; }
+  .pino-grupo.sel .pino-pulso { animation: pulseRing 2s infinite; }
   @keyframes pulseRing {
     0% { transform: scale(.85); opacity: .7; }
     70%, 100% { transform: scale(1.75); opacity: 0; }
   }
 }
 .pino-anel { display: none; fill: none; stroke: var(--sel); stroke-width: 2; }
-.rua.sel .pino-anel { display: block; }
+.pino-grupo.sel .pino-anel { display: block; }
 .pino-sombra { fill: rgb(15 23 42 / .25); }
 .pino-circ { stroke: #ffffff; stroke-width: 2.3; }
-.rua[data-estado="boa"] .pino-circ, .rua[data-estado="boa"] .pino-pulso { fill: var(--m-boa); }
-.rua[data-estado="regular"] .pino-circ, .rua[data-estado="regular"] .pino-pulso { fill: var(--m-regular); }
-.rua[data-estado="ruim"] .pino-circ, .rua[data-estado="ruim"] .pino-pulso { fill: var(--m-ruim); }
-.rua[data-estado="obra"] .pino-circ, .rua[data-estado="obra"] .pino-pulso { fill: var(--m-obra); }
+.pino-grupo[data-estado="boa"] .pino-circ, .pino-grupo[data-estado="boa"] .pino-pulso { fill: var(--m-boa); }
+.pino-grupo[data-estado="regular"] .pino-circ, .pino-grupo[data-estado="regular"] .pino-pulso { fill: var(--m-regular); }
+.pino-grupo[data-estado="ruim"] .pino-circ, .pino-grupo[data-estado="ruim"] .pino-pulso { fill: var(--m-ruim); }
+.pino-grupo[data-estado="obra"] .pino-circ, .pino-grupo[data-estado="obra"] .pino-pulso { fill: var(--m-obra); }
 .pino-ico { pointer-events: none; }
 
 .pino-tag rect { fill: rgb(255 255 255 / .95); stroke: var(--casing-borda); stroke-width: .8; }
 .pino-tag text { font-size: 6px; font-weight: 700; fill: #0f172a; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.rua.sel .pino-tag rect { fill: #0f172a; stroke: #0f172a; }
-.rua.sel .pino-tag text { fill: #ffffff; }
+.pino-grupo.sel .pino-tag rect { fill: #0f172a; stroke: #0f172a; }
+.pino-grupo.sel .pino-tag text { fill: #ffffff; }
 @media (prefers-color-scheme: dark) {
   .pino-tag rect { fill: rgb(19 28 46 / .95); stroke: #334155; }
   .pino-tag text { fill: #f1f5f9; }
-  .rua.sel .pino-tag rect { fill: #f8fafc; stroke: #f8fafc; }
-  .rua.sel .pino-tag text { fill: #0f172a; }
+  .pino-grupo.sel .pino-tag rect { fill: #f8fafc; stroke: #f8fafc; }
+  .pino-grupo.sel .pino-tag text { fill: #0f172a; }
 }
 
 .legenda-estatica { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: 10px; font-size: .76rem; font-weight: 600; color: var(--suave); }
@@ -1697,9 +1699,9 @@ dialog::backdrop {
   }
 
   /* Tela 3: alternância limpa das abas & lista colapsável */
-  #tela-motorista[data-mot-tab="acompanhamento"] #card-filtros-mot,
-  #tela-motorista[data-mot-tab="acompanhamento"] #card-mapa-mot,
-  #tela-motorista[data-mot-tab="acompanhamento"] #painel-mot-mapa {
+  #tela-motorista[data-aba-ativa="acompanhamento"] #card-filtros-mot,
+  #tela-motorista[data-aba-ativa="acompanhamento"] #card-mapa-mot,
+  #tela-motorista[data-aba-ativa="acompanhamento"] #painel-mot-mapa {
     display: none;
   }
   #painel-mot-acomp {
@@ -1724,12 +1726,12 @@ dialog::backdrop {
     padding: 0;
   }
   #tela-prefeitura-reclamacoes .legenda-estatica { display: none; }
-  #tela-prefeitura-reclamacoes[data-pref-tab="mapa"] .kpis,
-  #tela-prefeitura-reclamacoes[data-pref-tab="mapa"] #card-protocolos {
+  #tela-prefeitura-reclamacoes[data-aba-ativa="mapa"] .kpis,
+  #tela-prefeitura-reclamacoes[data-aba-ativa="mapa"] #card-protocolos {
     display: none;
   }
-  #tela-prefeitura-reclamacoes[data-pref-tab="reclamacoes"] .mapa-svg {
-    max-height: 175px;
+  #tela-prefeitura-reclamacoes[data-aba-ativa="reclamacoes"] .mapa-svg {
+    max-height: 210px;
   }
 
   /* Bottom Sheet flutuante acima da nav-mobile */
