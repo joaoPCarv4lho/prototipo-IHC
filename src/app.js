@@ -289,23 +289,18 @@ function montarEstruturaMapa(svgEl) {
     <rect class="fundo" width="400" height="300"/>
     <g class="quarteiroes" aria-hidden="true">
       ${qRects}
-      <rect class="parque" x="18" y="22" width="68" height="26" rx="8"/>
-      <text class="parque-lbl" x="52" y="38">Parque Central</text>
-      <rect class="parque" x="314" y="22" width="68" height="26" rx="8"/>
-      <text class="parque-lbl" x="348" y="38">Praça Norte</text>
+      <rect class="parque" x="114" y="22" width="72" height="26" rx="8"/>
+      <text class="parque-lbl" x="150" y="38">Parque Central</text>
+      <rect class="parque" x="214" y="254" width="72" height="26" rx="8"/>
+      <text class="parque-lbl" x="250" y="270">Praça Norte</text>
     </g>
     <g aria-hidden="true">
       <path class="rio" d="M 62 0 C 56 90, 74 175, 60 300"/>
       <path class="rio-c" d="M 62 0 C 56 90, 74 175, 60 300"/>
-      <text class="rio-lbl" x="53" y="255" transform="rotate(-86 53 255)">RIO CACHOEIRA</text>
+      <text class="rio-lbl" x="63" y="106" text-anchor="middle" transform="rotate(-87 63 106)">RIO CACHOEIRA</text>
     </g>
     <g class="vias-sec" aria-hidden="true">
-      <path d="M20 105H100 M300 105H380 M20 195H100 M350 60V150"/>
-    </g>
-    <g class="mapa-rotulos" aria-hidden="true">
-      <text x="32" y="57">RUA XV DE NOVEMBRO</text>
-      <text x="218" y="147">AV. BEIRA RIO</text>
-      <text x="220" y="237">RUA DA PAZ</text>
+      <path d="M300 105H380 M20 195H100 M350 60V150"/>
     </g>
     <g class="ruas-camada">${gruposRuas}</g>
     <g class="pinos-camada">${gruposPinos}</g>
@@ -755,7 +750,7 @@ function renderReportar() {
     { v: 'ruim', titulo: 'Ruim • Urgente', desc: 'Buraco fundo ou risco' },
     { v: 'regular', titulo: 'Regular • Atenção', desc: 'Trincas ou desgaste' },
   ].map(op => `
-    <button type="button" class="opcao-card" role="radio" aria-checked="${ui.repGravidade === op.v}" data-rep-grav="${op.v}">
+    <button type="button" class="opcao-card" role="radio" aria-checked="${ui.repGravidade === op.v}" tabindex="${ui.repGravidade === op.v ? 0 : -1}" data-rep-grav="${op.v}">
       <span class="opcao-topo">
         <span class="ponto-cor" data-estado="${op.v}" aria-hidden="true"></span>
         <strong>${op.titulo}</strong>
@@ -765,7 +760,7 @@ function renderReportar() {
   `).join('');
 
   $('#rep-tipos').innerHTML = S.TIPOS_PROBLEMA.map(t => `
-    <button type="button" class="chip" role="radio" aria-checked="${ui.repTipo === t}" data-rep-tipo="${esc(t)}">${esc(t)}</button>
+    <button type="button" class="chip" role="radio" aria-checked="${ui.repTipo === t}" tabindex="${ui.repTipo === t ? 0 : -1}" data-rep-tipo="${esc(t)}">${esc(t)}</button>
   `).join('');
 
   $('#rep-fotos-contagem').textContent = `${ui.repFotos.length}/3 fotos`;
@@ -811,9 +806,12 @@ function renderPrefeituraReclamacoes() {
     `;
   }).join('');
 
-  const listaFiltrada = ordenadas.filter(r =>
-    (ui.filtroRec === 'todas' || r.status === ui.filtroRec) &&
-    (!ui.filtroKpi || estado.ruas.find(x => x.id === r.ruaId)?.estado === ui.filtroKpi),
+  const ordenadasPorKpi = ui.filtroKpi
+    ? ordenadas.filter(r => estado.ruas.find(x => x.id === r.ruaId)?.estado === ui.filtroKpi)
+    : ordenadas;
+
+  const listaFiltrada = ordenadasPorKpi.filter(
+    r => ui.filtroRec === 'todas' || r.status === ui.filtroRec,
   );
 
   const recSel = listaFiltrada.find(r => r.id === ui.selRec) || listaFiltrada[0] || null;
@@ -887,10 +885,10 @@ function renderPrefeituraReclamacoes() {
 
   // Filtros e lista de protocolos
   const contRec = {
-    todas: ordenadas.length,
-    aberta: ordenadas.filter(r => r.status === 'aberta').length,
-    analise: ordenadas.filter(r => r.status === 'analise').length,
-    resolvida: ordenadas.filter(r => r.status === 'resolvida').length,
+    todas: ordenadasPorKpi.length,
+    aberta: ordenadasPorKpi.filter(r => r.status === 'aberta').length,
+    analise: ordenadasPorKpi.filter(r => r.status === 'analise').length,
+    resolvida: ordenadasPorKpi.filter(r => r.status === 'resolvida').length,
   };
   $('#filtros-rec').innerHTML = [
     ['todas', 'Todas'],
@@ -963,7 +961,7 @@ function renderPrefeituraObras() {
     : 'Selecione uma via';
 
   $('#seletor-status-obra').innerHTML = ['em_obra', 'programada', 'concluida'].map(st => `
-    <button type="button" role="radio" aria-checked="${ui.statusObraSel === st}" data-status-obra-opt="${st}">
+    <button type="button" role="radio" aria-checked="${ui.statusObraSel === st}" tabindex="${ui.statusObraSel === st ? 0 : -1}" data-status-obra-opt="${st}">
       ${NOME_OBRA[st]}
     </button>
   `).join('');
@@ -1468,10 +1466,23 @@ document.addEventListener('click', e => {
   if (updRec) {
     const id = updRec.dataset.updRec;
     const st = updRec.dataset.status;
-    aplicar(
+    ui.selRec = id;
+    if (ui.filtroRec !== 'todas' && ui.filtroRec !== st) {
+      ui.filtroRec = 'todas';
+    }
+    const ok = aplicar(
       est => S.atualizarStatusReclamacao(est, id, st),
       `Reclamação atualizada para "${NOME_REC[st]}".`,
     );
+    if (ok && ui.filtroKpi) {
+      const recAtual = estado.reclamacoes.find(r => r.id === id);
+      const ruaAtual = recAtual ? estado.ruas.find(r => r.id === recAtual.ruaId) : null;
+      if (ruaAtual && ruaAtual.estado !== ui.filtroKpi) {
+        ui.filtroKpi = null;
+        ui.selRec = id;
+        renderPrefeituraReclamacoes();
+      }
+    }
     return;
   }
 
