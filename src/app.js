@@ -63,7 +63,7 @@ const ui = {
   selRec: estado.reclamacoes[0]?.id || null,
   // Tela 6 (Prefeitura Obras)
   selRuaObra: 'r1',
-  statusObraSel: 'em_obra',
+  statusObraSel: estado.ruas.find(r => r.id === 'r1')?.statusObra || 'programada',
   confirmandoConclusao: false,
 };
 
@@ -330,6 +330,8 @@ function atualizarMapa(svgId, { selecionadaId, filtroEstados }) {
     g.dataset.estado = r.estado;
     g.classList.toggle('sel', r.id === selecionadaId);
     g.classList.toggle('dim', !visivel);
+    g.setAttribute('tabindex', visivel ? '0' : '-1');
+    g.setAttribute('aria-hidden', String(!visivel));
     g.setAttribute('aria-label', `${r.nome}: ${NOME_ESTADO[r.estado]}${r.reports ? `, ${r.reports} reportes` : ''}`);
     g.setAttribute('aria-pressed', String(r.id === selecionadaId));
     const ico = g.querySelector('.pino-ico');
@@ -574,14 +576,24 @@ function renderMotorista() {
   aplicarZoom('motorista');
   $('#mot-mapa-contagem').textContent = `${visiveisMapa} ${visiveisMapa === 1 ? 'marcador visível' : 'marcadores visíveis'}`;
 
-  $('#filtros-motorista').innerHTML = S.ESTADOS.map(e => `
-    <label class="filtro-check-card">
-      <input type="checkbox" class="filtro-check" data-filtro-mot="${e}" ${ui.filtrosMot[e] ? 'checked' : ''}>
-      <span class="ponto-cor" data-estado="${e}" aria-hidden="true"></span>
-      <span class="filtro-nome">${NOME_ESTADO[e]}</span>
-      <span class="filtro-qtd">${res[e]}</span>
-    </label>
-  `).join('');
+  const filtrosEl = $('#filtros-motorista');
+  if (!filtrosEl.children.length) {
+    filtrosEl.innerHTML = S.ESTADOS.map(e => `
+      <label class="filtro-check-card">
+        <input type="checkbox" class="filtro-check" data-filtro-mot="${e}" ${ui.filtrosMot[e] ? 'checked' : ''}>
+        <span class="ponto-cor" data-estado="${e}" aria-hidden="true"></span>
+        <span class="filtro-nome">${NOME_ESTADO[e]}</span>
+        <span class="filtro-qtd" data-qtd="${e}">${res[e]}</span>
+      </label>
+    `).join('');
+  } else {
+    S.ESTADOS.forEach(e => {
+      const chk = filtrosEl.querySelector(`input[data-filtro-mot="${e}"]`);
+      const qtd = filtrosEl.querySelector(`[data-qtd="${e}"]`);
+      if (chk) chk.checked = Boolean(ui.filtrosMot[e]);
+      if (qtd) qtd.textContent = String(res[e]);
+    });
+  }
 
   const meus = estado.reclamacoes.filter(r => r.minha);
   $('#acomp-badge').textContent = String(meus.length);
@@ -719,12 +731,14 @@ function renderReportar() {
   sincronizarSelectsVias();
 
   $('#rep-gravidade').innerHTML = [
-    { v: 'ruim', titulo: 'Ruim (urgente)', desc: 'Buraco fundo ou risco' },
-    { v: 'regular', titulo: 'Regular', desc: 'Trincas ou desgaste' },
+    { v: 'ruim', titulo: 'Ruim • Urgente', desc: 'Buraco fundo ou risco' },
+    { v: 'regular', titulo: 'Regular • Atenção', desc: 'Trincas ou desgaste' },
   ].map(op => `
     <button type="button" class="opcao-card" role="radio" aria-checked="${ui.repGravidade === op.v}" data-rep-grav="${op.v}">
-      ${badgeEstado(op.v)}
-      <strong>${op.titulo}</strong>
+      <span class="opcao-topo">
+        <span class="ponto-cor" data-estado="${op.v}" aria-hidden="true"></span>
+        <strong>${op.titulo}</strong>
+      </span>
       <span class="opcao-desc">${op.desc}</span>
     </button>
   `).join('');
@@ -741,7 +755,9 @@ function renderReportar() {
         <div class="foto-item">
           ${f.dataUrl ? `<img src="${esc(f.dataUrl)}" alt="${esc(f.label)}">` : fotoSVG(f.variante)}
           <span class="foto-rotulo">${esc(f.label)}</span>
-          <button type="button" class="foto-rem" data-rem-foto="${i}" aria-label="Remover foto ${i + 1}">×</button>
+          <button type="button" class="foto-rem" data-rem-foto="${i}" aria-label="Remover foto ${i + 1}">
+            <svg class="ico" aria-hidden="true"><use href="#i-fechar"/></svg>
+          </button>
         </div>
       `;
     }
@@ -774,7 +790,12 @@ function renderPrefeituraReclamacoes() {
     `;
   }).join('');
 
-  const recSel = ordenadas.find(r => r.id === ui.selRec) || ordenadas[0] || null;
+  const listaFiltrada = ordenadas.filter(r =>
+    (ui.filtroRec === 'todas' || r.status === ui.filtroRec) &&
+    (!ui.filtroKpi || estado.ruas.find(x => x.id === r.ruaId)?.estado === ui.filtroKpi),
+  );
+
+  const recSel = listaFiltrada.find(r => r.id === ui.selRec) || listaFiltrada[0] || null;
   if (recSel) ui.selRec = recSel.id;
 
   const filtroMapa = ui.filtroKpi
@@ -856,10 +877,6 @@ function renderPrefeituraReclamacoes() {
     </button>
   `).join('');
 
-  const listaFiltrada = ordenadas.filter(r =>
-    (ui.filtroRec === 'todas' || r.status === ui.filtroRec) &&
-    (!ui.filtroKpi || estado.ruas.find(x => x.id === r.ruaId)?.estado === ui.filtroKpi),
-  );
   $('#n-rec').textContent = `(${listaFiltrada.length})`;
   $('#lista-reclamacoes').innerHTML = listaFiltrada.length
     ? listaFiltrada.map(rec => `
@@ -1065,6 +1082,7 @@ $('#reset').addEventListener('click', () => {
   ['obra-tipo', 'obra-empresa', 'obra-prazo'].forEach(id => definirErroCampo($(`#${id}`), $(`#${id}-erro`), ''));
   aplicar(() => S.estadoInicial(), 'Demo resetada para o estado inicial.');
   ui.selRec = estado.reclamacoes[0]?.id || null;
+  ui.statusObraSel = estado.ruas.find(r => r.id === ui.selRuaObra)?.statusObra || 'programada';
   render();
 });
 
@@ -1314,6 +1332,7 @@ document.addEventListener('click', e => {
 
   const ruaSvg = e.target.closest('.rua');
   if (ruaSvg) {
+    if (ruaSvg.classList.contains('dim')) return;
     if (Date.now() - ui.lastDragEndedAt < 120) return;
     const id = ruaSvg.dataset.id;
     if (ui.tela === 'motorista') {
