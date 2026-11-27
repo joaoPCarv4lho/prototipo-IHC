@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
     <defs>
       <symbol id="i-boa" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
       <symbol id="i-regular" viewBox="0 0 24 24"><path d="M12 5.5v8M12 18v.5"/></symbol>
@@ -27,6 +27,8 @@
       <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
       <symbol id="i-sair" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
       <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+      <symbol id="i-olho-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a18.3 18.3 0 0 1-3.3 4.4M6.5 6.8C4 8.6 2 12 2 12s3.5 6.5 10 6.5c1.7 0 3.2-.4 4.5-1"/></symbol>
     </defs>
   </svg>
 
@@ -143,23 +145,31 @@
           <button type="button" role="radio" aria-checked="false" data-auth-role="prefeitura" tabindex="-1">Prefeitura</button>
         </div>
 
-        <form id="auth-form" class="form-pilha" novalidate>
+        <form id="auth-form" class="form-pilha" aria-labelledby="h-auth" novalidate>
           <div id="auth-campo-nome" class="campo" hidden>
-            <label id="auth-label-nome" for="auth-nome">Nome completo</label>
-            <input id="auth-nome" type="text" placeholder="Ex: João Pedro Oliveira" autocomplete="name">
+            <label id="auth-label-nome" for="auth-nome">Nome completo <span aria-hidden="true">*</span></label>
+            <input id="auth-nome" name="nome" type="text" placeholder="Ex: João Pedro Oliveira" autocomplete="name" enterkeyhint="next" aria-describedby="auth-nome-erro">
+            <span id="auth-nome-erro" class="erro-campo" aria-live="polite" hidden></span>
           </div>
 
           <div class="campo">
-            <label for="auth-email">E-mail</label>
-            <input id="auth-email" type="email" value="motorista@viaalerta.com.br" autocomplete="email" required>
+            <label for="auth-email">E-mail <span aria-hidden="true">*</span></label>
+            <input id="auth-email" name="email" type="email" inputmode="email" value="motorista@viaalerta.com.br" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" aria-describedby="auth-email-erro" required>
+            <span id="auth-email-erro" class="erro-campo" aria-live="polite" hidden></span>
           </div>
 
           <div class="campo">
             <div class="campo-linha">
-              <label for="auth-senha">Senha</label>
-              <span class="dica-azul">Acesso demonstrativo ativo</span>
+              <label for="auth-senha">Senha <span aria-hidden="true">*</span></label>
+              <span id="auth-dica-demo" class="dica-azul">Acesso demonstrativo ativo</span>
             </div>
-            <input id="auth-senha" type="password" value="12345678" autocomplete="current-password" required>
+            <div class="input-senha-wrap">
+              <input id="auth-senha" name="senha" type="password" value="12345678" minlength="6" autocomplete="current-password" enterkeyhint="done" aria-describedby="auth-senha-erro" required>
+              <button id="btn-toggle-senha" type="button" class="btn-olho" aria-pressed="false" aria-label="Mostrar senha">
+                <svg class="ico" aria-hidden="true"><use href="#i-olho"/></svg>
+              </button>
+            </div>
+            <span id="auth-senha-erro" class="erro-campo" aria-live="polite" hidden></span>
           </div>
 
           <button id="auth-submit" type="submit" class="primario">Entrar</button>
@@ -228,10 +238,10 @@
 
           <section id="painel-mot-mapa" class="card" aria-labelledby="t-lista-ruas">
             <h2 id="t-lista-ruas">Vias monitoradas <span id="contagem" class="suave"></span></h2>
-            <div class="busca">
+            <search class="busca">
               <svg class="ico" aria-hidden="true"><use href="#i-busca"/></svg>
-              <input id="busca" type="search" placeholder="Buscar rua ou avenida" aria-label="Buscar rua pelo nome" autocomplete="off">
-            </div>
+              <input id="busca" type="search" name="q" placeholder="Buscar rua ou avenida" aria-label="Buscar rua pelo nome" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+            </search>
             <ul id="lista" class="lista"></ul>
           </section>
 
@@ -261,25 +271,26 @@
         </button>
       </div>
 
-      <form id="form-reportar" class="card form-pilha" novalidate>
+      <form id="form-reportar" class="card form-pilha" aria-labelledby="h-reportar" novalidate>
         <div class="campo">
           <div class="campo-linha">
-            <label for="rep-rua">Localização da via *</label>
+            <label for="rep-rua">Localização da via <span aria-hidden="true">*</span></label>
             <button id="btn-gps" type="button" class="btn-gps">
               <svg class="ico" aria-hidden="true"><use href="#i-gps"/></svg>
               Usar GPS
             </button>
           </div>
-          <select id="rep-rua" required></select>
+          <select id="rep-rua" name="ruaId" aria-describedby="rep-rua-erro" required></select>
+          <span id="rep-rua-erro" class="erro-campo" aria-live="polite" hidden></span>
         </div>
 
         <div class="campo">
           <label for="rep-ref">Ponto de referência / número (opcional)</label>
-          <input id="rep-ref" type="text" placeholder="Ex: Próximo ao nº 412, faixa da direita">
+          <input id="rep-ref" name="referencia" type="text" placeholder="Ex: Próximo ao nº 410, faixa da direita" autocomplete="street-address">
         </div>
 
         <div class="campo">
-          <span class="rotulo-grupo" id="lbl-grav">Condição observada *</span>
+          <span class="rotulo-grupo" id="lbl-grav">Condição observada <span aria-hidden="true">*</span></span>
           <div id="rep-gravidade" class="opcoes-grade" role="radiogroup" aria-labelledby="lbl-grav"></div>
         </div>
 
@@ -290,7 +301,7 @@
 
         <div class="campo">
           <label for="rep-desc">Descrição breve</label>
-          <textarea id="rep-desc" rows="3" placeholder="Descreva o tamanho do buraco, risco aos veículos ou observações úteis..."></textarea>
+          <textarea id="rep-desc" name="descricao" rows="3" placeholder="Descreva o tamanho do buraco, risco aos veículos ou observações úteis..."></textarea>
         </div>
 
         <div class="campo">
@@ -391,44 +402,59 @@
           <h1 id="h-pref-obras">Cadastro de obras e status das ruas</h1>
           <p class="suave">Publique informações de obras públicas e atualize a situação das vias</p>
         </div>
-        <button id="btn-obras-voltar" type="button" class="ghost">
-          <svg class="ico" aria-hidden="true"><use href="#i-voltar"/></svg>
-          Voltar às reclamações
-        </button>
+        <div class="barra-sub-acoes">
+          <div class="abas-inline so-desktop" role="navigation" aria-label="Módulos da Prefeitura">
+            <button type="button" data-ir-tela="prefeitura-reclamacoes">
+              <svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg>
+              Reclamações
+            </button>
+            <button type="button" aria-current="page" data-ir-tela="prefeitura-obras">
+              <svg class="ico" aria-hidden="true"><use href="#i-obra"/></svg>
+              Obras e Status
+            </button>
+          </div>
+          <button id="btn-obras-voltar" type="button" class="ghost so-mobile">
+            <svg class="ico" aria-hidden="true"><use href="#i-voltar"/></svg>
+            Voltar às reclamações
+          </button>
+        </div>
       </div>
 
       <div class="grade-dupla">
         <div class="coluna-pilha">
-          <form id="form-obra" class="card form-pilha" novalidate>
+          <form id="form-obra" class="card form-pilha" aria-labelledby="t-cad-obra" novalidate>
             <div class="sec-cabecalho">
-              <h2>Cadastro de obras</h2>
+              <h2 id="t-cad-obra">Cadastro de obras</h2>
               <span id="n-obras" class="suave">0 cadastradas</span>
             </div>
 
             <div class="campo">
-              <label for="obra-via">Via *</label>
-              <select id="obra-via" required></select>
+              <label for="obra-via">Via <span aria-hidden="true">*</span></label>
+              <select id="obra-via" name="ruaId" required></select>
             </div>
 
             <div class="campo">
-              <label for="obra-tipo">Tipo de obra *</label>
-              <input id="obra-tipo" type="text" list="tipos-obra-sug" placeholder="Ex: Recapeamento asfáltico / Tapa-buraco emergencial" required>
+              <label for="obra-tipo">Tipo de obra <span aria-hidden="true">*</span></label>
+              <input id="obra-tipo" name="tipo" type="text" list="tipos-obra-sug" placeholder="Ex: Recapeamento asfáltico / Tapa-buraco emergencial" aria-describedby="obra-tipo-erro" required>
               <datalist id="tipos-obra-sug">
                 <option value="Recapeamento asfáltico">
                 <option value="Tapa-buraco emergencial">
                 <option value="Recuperação de drenagem e bueiro">
                 <option value="Fresagem e nova sinalização">
               </datalist>
+              <span id="obra-tipo-erro" class="erro-campo" aria-live="polite" hidden></span>
             </div>
 
             <div class="campo">
-              <label for="obra-empresa">Empresa responsável *</label>
-              <input id="obra-empresa" type="text" placeholder="Ex: Construtora ViaNorte S/A" required>
+              <label for="obra-empresa">Empresa responsável <span aria-hidden="true">*</span></label>
+              <input id="obra-empresa" name="empresa" type="text" placeholder="Ex: Construtora ViaNorte S/A" aria-describedby="obra-empresa-erro" required>
+              <span id="obra-empresa-erro" class="erro-campo" aria-live="polite" hidden></span>
             </div>
 
             <div class="campo">
-              <label for="obra-prazo">Prazo previsto *</label>
-              <input id="obra-prazo" type="text" placeholder="Ex: 15 dias úteis (até 15/12/2026)" required>
+              <label for="obra-prazo">Prazo previsto <span aria-hidden="true">*</span></label>
+              <input id="obra-prazo" name="prazo" type="text" placeholder="Ex: 15 dias úteis (até 15/12/2026)" aria-describedby="obra-prazo-erro" required>
+              <span id="obra-prazo-erro" class="erro-campo" aria-live="polite" hidden></span>
             </div>
 
             <button type="submit" class="primario">Cadastrar obra</button>
@@ -461,12 +487,12 @@
 
   <nav id="nav-mobile" class="nav-mobile" aria-label="Navegação principal" hidden></nav>
 
-  <!-- Modal Sobre -->
-  <div id="modal-sobre" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-sobre-titulo" hidden>
-    <div class="modal-card card">
+  <!-- Modal Sobre (Nativo <dialog>) -->
+  <dialog id="modal-sobre" class="modal-sobre" closedby="any" aria-labelledby="modal-sobre-titulo">
+    <div class="modal-card">
       <div class="d-topo">
         <div>
-          <h2 id="modal-sobre-titulo">Sobre o ViaAlerta</h2>
+          <h1 id="modal-sobre-titulo">Sobre o ViaAlerta</h1>
           <p class="suave">Monitoramento Urbano de Vias</p>
         </div>
         <button id="btn-fechar-sobre" type="button" class="fechar-sempre" aria-label="Fechar janela Sobre">
@@ -481,9 +507,9 @@
         <li><strong>Triagem municipal:</strong> a Prefeitura acompanha protocolos no mapa, atualiza status e prioriza demandas.</li>
         <li><strong>Transparência pública:</strong> motoristas visualizam empresa responsável, tipo de intervenção e prazos previstos.</li>
       </ol>
-      <button id="btn-sobre-entrar" type="button" class="primario">Acessar Plataforma</button>
+      <button id="btn-sobre-entrar" type="button" class="primario" autofocus>Acessar Plataforma</button>
     </div>
-  </div>
+  </dialog>
 
   <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <script type="module" src="src/app.js"></script>

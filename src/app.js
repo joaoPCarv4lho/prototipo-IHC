@@ -47,7 +47,10 @@ const ui = {
   busca: '',
   selRua: null,
   zoom: { motorista: 1, prefeitura: 1 },
+  pan: { motorista: { x: 0, y: 0 }, prefeitura: { x: 0, y: 0 } },
+  lastDragEndedAt: 0,
   // Tela 4 (Reportar)
+  repRuaId: null,
   repGravidade: 'ruim',
   repTipo: S.TIPOS_PROBLEMA[0],
   repFotos: [],
@@ -101,7 +104,7 @@ function toast(msg, ok = true) {
   toast.timer = setTimeout(() => el.classList.remove('on'), 2800);
 }
 
-function irParaTela(novaTela, { focarMain = false } = {}) {
+function irParaTela(novaTela, { focarMain = true } = {}) {
   ui.tela = novaTela;
   if (novaTela === 'motorista' || novaTela === 'reportar') ui.perfil = 'motorista';
   if (novaTela === 'prefeitura-reclamacoes' || novaTela === 'prefeitura-obras') ui.perfil = 'prefeitura';
@@ -109,7 +112,98 @@ function irParaTela(novaTela, { focarMain = false } = {}) {
   setLS('viaalerta-tela', ui.tela);
   setLS('viaalerta-perfil', ui.perfil);
   render();
-  if (focarMain) $('#principal')?.focus();
+  if (focarMain) $('#principal')?.focus({ preventScroll: true });
+}
+
+function definirErroCampo(inputEl, erroEl, mensagem) {
+  if (!inputEl || !erroEl) return;
+  if (mensagem) {
+    inputEl.setAttribute('aria-invalid', 'true');
+    erroEl.textContent = mensagem;
+    erroEl.hidden = false;
+  } else {
+    inputEl.removeAttribute('aria-invalid');
+    erroEl.textContent = '';
+    erroEl.hidden = true;
+  }
+}
+
+function limparErrosAuth() {
+  definirErroCampo($('#auth-nome'), $('#auth-nome-erro'), '');
+  definirErroCampo($('#auth-email'), $('#auth-email-erro'), '');
+  definirErroCampo($('#auth-senha'), $('#auth-senha-erro'), '');
+}
+
+function validarCampoAuth(id) {
+  const el = $(`#${id}`);
+  const erroEl = $(`#${id}-erro`);
+  if (!el || !erroEl) return true;
+  const val = el.value.trim();
+
+  if (id === 'auth-nome' && ui.authModo === 'cadastro') {
+    const msg = val.length < 2 ? 'Informe seu nome ou matrícula para o cadastro.' : '';
+    definirErroCampo(el, erroEl, msg);
+    return !msg;
+  }
+  if (id === 'auth-email') {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    const msg = !val ? 'Informe seu e-mail.' : !emailOk ? 'Digite um e-mail válido (ex: nome@dominio.com).' : '';
+    definirErroCampo(el, erroEl, msg);
+    return !msg;
+  }
+  if (id === 'auth-senha') {
+    const msg = el.value.length < 6 ? 'A senha deve ter pelo menos 6 caracteres.' : '';
+    definirErroCampo(el, erroEl, msg);
+    return !msg;
+  }
+  return true;
+}
+
+function validarCampoObra(id) {
+  const el = $(`#${id}`);
+  const erroEl = $(`#${id}-erro`);
+  if (!el || !erroEl) return true;
+  const labels = {
+    'obra-tipo': 'Informe o tipo de obra.',
+    'obra-empresa': 'Informe a empresa responsável.',
+    'obra-prazo': 'Informe o prazo previsto.',
+  };
+  const msg = !el.value.trim() ? labels[id] : '';
+  definirErroCampo(el, erroEl, msg);
+  return !msg;
+}
+
+function comprimirImagem(file, maxDim = 640, qualidade = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Falha ao ler a imagem.'));
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) return reject(new Error('Imagem vazia.'));
+      const img = new Image();
+      img.onerror = () => resolve(dataUrl);
+      img.onload = () => {
+        const maior = Math.max(img.width, img.height);
+        if (!maior || maior <= maxDim) {
+          resolve(dataUrl);
+          return;
+        }
+        const escala = maxDim / maior;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * escala);
+        canvas.height = Math.round(img.height * escala);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', qualidade));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function montarEstruturaMapa(svgEl) {
@@ -135,6 +229,7 @@ function montarEstruturaMapa(svgEl) {
     <g aria-hidden="true">
       <path class="rio" d="M 62 0 C 56 90, 74 175, 60 300"/>
       <path class="rio-c" d="M 62 0 C 56 90, 74 175, 60 300"/>
+      <text class="rio-lbl" x="53" y="255" transform="rotate(-86 53 255)">RIO CACHOEIRA</text>
     </g>
     <g class="ruas-camada">${gruposRuas}</g>
     <g class="rotulos" aria-hidden="true">${rotulos}</g>
@@ -171,23 +266,83 @@ function atualizarMapa(svgId, { selecionadaId, filtroEstados }) {
 
 function aplicarZoom(alvo) {
   const camada = $(`#camada-mapa-${alvo}`);
-  if (camada) camada.style.transform = `scale(${ui.zoom[alvo]})`;
+  const palco = camada?.parentElement;
+  const zoom = ui.zoom[alvo];
+  const maxPan = Math.max(0, 90 * (zoom - 1));
+  const pan = ui.pan[alvo];
+  pan.x = zoom <= 1 ? 0 : Math.max(-maxPan, Math.min(maxPan, pan.x));
+  pan.y = zoom <= 1 ? 0 : Math.max(-maxPan, Math.min(maxPan, pan.y));
+  if (camada) {
+    camada.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+  }
+  if (palco) {
+    palco.classList.toggle('pode-arrastar', zoom > 1);
+  }
+}
+
+function configurarPanMapa(alvo) {
+  const camada = $(`#camada-mapa-${alvo}`);
+  const palco = camada?.parentElement;
+  if (!palco || !camada) return;
+
+  let ativo = false;
+  let moved = false;
+  let startX = 0;
+  let startY = 0;
+  let origX = 0;
+  let origY = 0;
+
+  palco.addEventListener('pointerdown', e => {
+    if (ui.zoom[alvo] <= 1 || e.button > 0) return;
+    ativo = true;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    origX = ui.pan[alvo].x;
+    origY = ui.pan[alvo].y;
+    palco.classList.add('arrastando');
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!ativo) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.hypot(dx, dy) > 5) moved = true;
+    if (!moved) return;
+    const maxPan = Math.max(0, 90 * (ui.zoom[alvo] - 1));
+    ui.pan[alvo].x = Math.max(-maxPan, Math.min(maxPan, origX + dx));
+    ui.pan[alvo].y = Math.max(-maxPan, Math.min(maxPan, origY + dy));
+    camada.style.transform = `translate(${ui.pan[alvo].x}px, ${ui.pan[alvo].y}px) scale(${ui.zoom[alvo]})`;
+  });
+
+  const finalizar = () => {
+    if (!ativo) return;
+    ativo = false;
+    palco.classList.remove('arrastando');
+    if (moved) ui.lastDragEndedAt = Date.now();
+  };
+
+  window.addEventListener('pointerup', finalizar);
+  window.addEventListener('pointercancel', finalizar);
 }
 
 function sincronizarSelectsVias() {
   const repSelect = $('#rep-rua');
   if (repSelect) {
-    const atual = repSelect.value;
+    const atual = ui.repRuaId || repSelect.value;
+    const disponiveis = estado.ruas.filter(r => r.estado !== 'obra');
     repSelect.innerHTML = estado.ruas.map(r => {
       const bloqueada = r.estado === 'obra';
       return `<option value="${r.id}" ${bloqueada ? 'disabled' : ''}>${esc(r.nome)} — ${NOME_ESTADO[r.estado]}${bloqueada ? ' (reportes suspensos)' : ''}</option>`;
     }).join('');
-    if (atual && estado.ruas.some(r => r.id === atual && r.estado !== 'obra')) {
+    if (atual && disponiveis.some(r => r.id === atual)) {
       repSelect.value = atual;
+    } else if (disponiveis[0]) {
+      repSelect.value = disponiveis[0].id;
     } else {
-      const primeiraDisponivel = estado.ruas.find(r => r.estado !== 'obra');
-      if (primeiraDisponivel) repSelect.value = primeiraDisponivel.id;
+      repSelect.value = '';
     }
+    ui.repRuaId = repSelect.value || null;
   }
 
   const obraSelect = $('#obra-via');
@@ -196,10 +351,10 @@ function sincronizarSelectsVias() {
     obraSelect.innerHTML = estado.ruas
       .map(r => `<option value="${r.id}">${esc(r.nome)} (${NOME_ESTADO[r.estado]})</option>`)
       .join('');
-    if (atual && estado.ruas.some(r => r.id === atual)) {
-      obraSelect.value = atual;
-    } else if (ui.selRuaObra) {
+    if (ui.selRuaObra && estado.ruas.some(r => r.id === ui.selRuaObra)) {
       obraSelect.value = ui.selRuaObra;
+    } else if (atual && estado.ruas.some(r => r.id === atual)) {
+      obraSelect.value = atual;
     }
   }
 }
@@ -281,13 +436,16 @@ function renderAuth() {
     ? 'Preencha os dados para criar sua conta de acesso demonstrativo.'
     : 'Selecione seu perfil de acesso para entrar no sistema.';
   $('#auth-campo-nome').hidden = !isReg;
-  $('#auth-label-nome').textContent = isMot ? 'Nome completo' : 'Nome / Matrícula funcional';
+  $('#auth-label-nome').innerHTML = `${isMot ? 'Nome completo' : 'Nome / Matrícula funcional'} <span aria-hidden="true">*</span>`;
   $('#auth-nome').placeholder = isMot ? 'Ex: João Pedro Oliveira' : 'Ex: Eng. Ana Paula • Mat. 40912';
+  $('#auth-senha').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+  $('#auth-dica-demo').hidden = isReg;
   $('#auth-submit').textContent = isReg ? 'Finalizar e Entrar' : 'Entrar';
   $('#auth-toggle-modo').textContent = isReg ? 'Já tenho conta — voltar ao Login' : 'Criar conta';
   $('#auth-nota').innerHTML = isMot
     ? '<strong>Perfil Motorista / Cidadão:</strong> abre o mapa interativo, filtros por status, envio de reportes com fotos e acompanhamento de protocolos.'
     : '<strong>Perfil Prefeitura:</strong> abre a sessão de reclamações, triagem de status, cadastro de obras públicas e atualização de vias.';
+  limparErrosAuth();
 }
 
 function renderMotorista() {
@@ -331,10 +489,12 @@ function renderMotorista() {
   } else {
     const obra = S.obraDaRua(estado, rua.id);
     const recRecente = estado.reclamacoes.find(rc => rc.ruaId === rua.id);
-    const foto = recRecente?.fotos?.[0];
-    const fotoHtml = foto?.dataUrl
-      ? `<img src="${esc(foto.dataUrl)}" alt="Foto registrada em ${esc(rua.nome)}">`
-      : fotoSVG(foto?.variante || rua.fotoPadrao);
+    const fotos = recRecente?.fotos?.length
+      ? recRecente.fotos
+      : [{ label: `Foto ilustrativa de ${rua.nome}`, variante: rua.fotoPadrao, dataUrl: null }];
+    const evidenciaHtml = fotos.length > 1
+      ? `<div class="evidencia-galeria">${fotos.map(f => `<div class="evidencia-caixa">${f.dataUrl ? `<img src="${esc(f.dataUrl)}" alt="${esc(f.label)}">` : fotoSVG(f.variante)}</div>`).join('')}</div>`
+      : `<div class="evidencia-caixa">${fotos[0].dataUrl ? `<img src="${esc(fotos[0].dataUrl)}" alt="${esc(fotos[0].label)}">` : fotoSVG(fotos[0].variante)}</div>`;
 
     detalhe.innerHTML = `
       <div class="d-topo">
@@ -350,7 +510,7 @@ function renderMotorista() {
         </button>
       </div>
 
-      <div class="evidencia-caixa">${fotoHtml}</div>
+      ${evidenciaHtml}
       <p>${esc(rua.descricao)}</p>
 
       <dl class="d-dados">
@@ -395,7 +555,10 @@ function renderMotorista() {
           </button>
         </li>
       `).join('')
-    : '<li class="vazio-lista">Nenhuma via encontrada para os filtros ativos.</li>';
+    : `<li class="vazio-lista">
+        <span>Nenhuma via encontrada para os filtros ativos.</span>
+        <button type="button" class="ghost" data-limpar-filtros-mot>Mostrar todas as vias</button>
+      </li>`;
 
   // Aba Acompanhamento
   $('#lista-acomp').innerHTML = meus.length
@@ -598,7 +761,10 @@ function renderPrefeituraObras() {
             <span class="suave">${NOME_OBRA[o.status]}</span>
           </div>
           <span>Empresa: <b>${esc(o.empresa)}</b></span>
-          <span>Prazo previsto: <b>${esc(o.prazo)}</b></span>
+          <div class="card-acomp-rodape">
+            <span>Prazo previsto: <b>${esc(o.prazo)}</b></span>
+            <button type="button" class="link-btn" data-sel-rua-obra="${o.ruaId}">Gerenciar status →</button>
+          </div>
         </li>
       `).join('')
     : '<li class="vazio-lista">Nenhuma obra cadastrada ainda.</li>';
@@ -634,8 +800,8 @@ function renderPrefeituraObras() {
     areaSalvar.innerHTML = `
       <div class="confirma" role="alert">
         <span class="confirma-txt">Concluir obra em ${esc(ruaAlvo.nome)}? A via voltará para "Boa" e os protocolos abertos serão resolvidos.</span>
-        <button type="button" class="primario" data-confirmar-status>Confirmar conclusão</button>
         <button type="button" class="ghost" data-cancelar-status>Cancelar</button>
+        <button type="button" class="primario" data-confirmar-status>Confirmar conclusão</button>
       </div>
     `;
   } else {
@@ -662,8 +828,10 @@ function render() {
 function aplicar(fn, msgSucesso) {
   try {
     estado = fn(estado);
-    S.salvar(estado, localStorage);
-    if (msgSucesso) toast(msgSucesso, true);
+    const salvou = S.salvar(estado, localStorage);
+    if (msgSucesso) {
+      toast(salvou ? msgSucesso : `${msgSucesso} (armazenamento local cheio)`, salvou);
+    }
     render();
     return true;
   } catch (err) {
@@ -680,9 +848,12 @@ function alternarPerfil(novoPerfil) {
 
 function abrirModalSobre(abrir) {
   const modal = $('#modal-sobre');
-  modal.hidden = !abrir;
-  if (abrir) $('#btn-fechar-sobre')?.focus();
-  else $('#btn-sobre')?.focus();
+  if (!modal) return;
+  if (abrir && !modal.open) {
+    modal.showModal();
+  } else if (!abrir && modal.open) {
+    modal.close();
+  }
 }
 
 function adicionarFotoExemplo() {
@@ -703,12 +874,31 @@ function adicionarFotoExemplo() {
 // ==================== INICIALIZAÇÃO E EVENTOS ====================
 montarEstruturaMapa($('#mapa-motorista'));
 montarEstruturaMapa($('#mapa-prefeitura'));
+configurarPanMapa('motorista');
+configurarPanMapa('prefeitura');
+
+const modalSobre = $('#modal-sobre');
+if (modalSobre && !('closedBy' in HTMLDialogElement.prototype)) {
+  const foraDoDialogo = (e, dlg) => {
+    const r = dlg.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressionouFora = false;
+  modalSobre.addEventListener('pointerdown', e => {
+    pressionouFora = e.target === modalSobre && foraDoDialogo(e, modalSobre);
+  });
+  modalSobre.addEventListener('pointerup', e => {
+    if (pressionouFora && e.target === modalSobre && foraDoDialogo(e, modalSobre)) {
+      modalSobre.close();
+    }
+    pressionouFora = false;
+  });
+}
 
 $('#btn-marca').addEventListener('click', () => irParaTela('landing'));
 $('#btn-sobre').addEventListener('click', () => abrirModalSobre(true));
 $('#btn-fechar-sobre').addEventListener('click', () => abrirModalSobre(false));
 $('#btn-sobre-entrar').addEventListener('click', () => { abrirModalSobre(false); irParaTela('auth'); });
-$('#modal-sobre').addEventListener('click', e => { if (e.target.id === 'modal-sobre') abrirModalSobre(false); });
 
 $('#btn-ir-auth').addEventListener('click', () => irParaTela('auth'));
 $('#btn-hero-auth').addEventListener('click', () => irParaTela('auth'));
@@ -725,7 +915,18 @@ $('#reset').addEventListener('click', () => {
   ui.filtroRec = 'todas';
   ui.filtrosMot = { boa: true, regular: true, ruim: true, obra: true };
   ui.busca = '';
+  ui.repRuaId = null;
+  ui.repFotos = [];
+  ui.selRuaObra = 'r1';
+  ui.statusObraSel = 'programada';
+  ui.confirmandoConclusao = false;
+  ui.zoom = { motorista: 1, prefeitura: 1 };
+  ui.pan = { motorista: { x: 0, y: 0 }, prefeitura: { x: 0, y: 0 } };
   if ($('#busca')) $('#busca').value = '';
+  $('#form-reportar')?.reset();
+  $('#form-obra')?.reset();
+  definirErroCampo($('#rep-rua'), $('#rep-rua-erro'), '');
+  ['obra-tipo', 'obra-empresa', 'obra-prazo'].forEach(id => definirErroCampo($(`#${id}`), $(`#${id}-erro`), ''));
   aplicar(() => S.estadoInicial(), 'Demo resetada para o estado inicial.');
   ui.selRec = estado.reclamacoes[0]?.id || null;
   render();
@@ -737,8 +938,37 @@ $('#auth-toggle-modo').addEventListener('click', () => {
   renderAuth();
 });
 
+$('#btn-toggle-senha').addEventListener('click', () => {
+  const input = $('#auth-senha');
+  const btn = $('#btn-toggle-senha');
+  const visivel = input.type === 'text';
+  input.type = visivel ? 'password' : 'text';
+  btn.setAttribute('aria-pressed', String(!visivel));
+  btn.setAttribute('aria-label', visivel ? 'Mostrar senha' : 'Ocultar senha');
+  btn.querySelector('use')?.setAttribute('href', visivel ? '#i-olho' : '#i-olho-off');
+});
+
+['auth-nome', 'auth-email', 'auth-senha'].forEach(id => {
+  const el = $(`#${id}`);
+  el.addEventListener('blur', () => validarCampoAuth(id));
+  el.addEventListener('input', () => {
+    if (el.getAttribute('aria-invalid') === 'true') validarCampoAuth(id);
+  });
+});
+
 $('#auth-form').addEventListener('submit', e => {
   e.preventDefault();
+  const checks = [
+    ui.authModo === 'cadastro' ? ['auth-nome', validarCampoAuth('auth-nome')] : ['auth-nome', true],
+    ['auth-email', validarCampoAuth('auth-email')],
+    ['auth-senha', validarCampoAuth('auth-senha')],
+  ];
+  const primeiroInvalido = checks.find(([, ok]) => !ok);
+  if (primeiroInvalido) {
+    $(`#${primeiroInvalido[0]}`)?.focus();
+    toast('Verifique os campos destacados antes de continuar.', false);
+    return;
+  }
   const destino = ui.authRole === 'prefeitura' ? 'prefeitura-reclamacoes' : 'motorista';
   const rotulo = ui.authRole === 'prefeitura' ? 'Prefeitura' : 'Motorista / Cidadão';
   irParaTela(destino, { focarMain: true });
@@ -752,6 +982,11 @@ $('#busca').addEventListener('input', e => {
 });
 
 // Tela 4: Reportar
+$('#rep-rua').addEventListener('change', e => {
+  ui.repRuaId = e.target.value;
+  definirErroCampo($('#rep-rua'), $('#rep-rua-erro'), '');
+});
+
 $('#btn-gps').addEventListener('click', () => {
   const disponiveis = estado.ruas.filter(r => r.estado !== 'obra');
   if (!disponiveis.length) {
@@ -759,14 +994,16 @@ $('#btn-gps').addEventListener('click', () => {
     return;
   }
   const escolhida = disponiveis[estado.reclamacoes.length % disponiveis.length];
+  ui.repRuaId = escolhida.id;
   $('#rep-rua').value = escolhida.id;
   $('#rep-ref').value = 'Localização obtida via GPS (alt. nº 410)';
+  definirErroCampo($('#rep-rua'), $('#rep-rua-erro'), '');
   toast(`GPS detectou: ${escolhida.nome}`);
 });
 
 $('#btn-add-foto').addEventListener('click', adicionarFotoExemplo);
 $('#btn-upload-foto').addEventListener('click', () => $('#rep-file-input').click());
-$('#rep-file-input').addEventListener('change', e => {
+$('#rep-file-input').addEventListener('change', async e => {
   const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) return;
@@ -774,23 +1011,31 @@ $('#rep-file-input').addEventListener('change', e => {
     toast('Limite máximo de 3 fotos atingido.', false);
     return;
   }
-  const reader = new FileReader();
-  reader.onload = () => {
+  try {
+    const dataUrl = await comprimirImagem(file);
     ui.repFotos.push({
       id: `up-${Date.now()}`,
       label: file.name.slice(0, 18),
       variante: 'pothole',
-      dataUrl: typeof reader.result === 'string' ? reader.result : null,
+      dataUrl,
     });
     renderReportar();
     toast('Foto anexada ao reporte.');
-  };
-  reader.readAsDataURL(file);
+  } catch (err) {
+    toast(err.message || 'Não foi possível carregar a imagem.', false);
+  }
 });
 
 $('#form-reportar').addEventListener('submit', e => {
   e.preventDefault();
   const ruaId = $('#rep-rua').value;
+  if (!ruaId) {
+    definirErroCampo($('#rep-rua'), $('#rep-rua-erro'), 'Todas as vias estão em obra no momento.');
+    $('#rep-rua').focus();
+    toast('Nenhuma via disponível para novo reporte no momento.', false);
+    return;
+  }
+  definirErroCampo($('#rep-rua'), $('#rep-rua-erro'), '');
   const referencia = $('#rep-ref').value;
   const descricao = $('#rep-desc').value;
 
@@ -813,15 +1058,31 @@ $('#form-reportar').addEventListener('submit', e => {
     ui.filtrosMot[ui.repGravidade] = true;
     ui.motTab = 'mapa';
     ui.repFotos = [];
-    $('#rep-ref').value = '';
-    $('#rep-desc').value = '';
+    ui.repRuaId = null;
+    $('#form-reportar')?.reset();
     irParaTela('motorista');
   }
 });
 
 // Tela 6: Cadastrar obra
+['obra-tipo', 'obra-empresa', 'obra-prazo'].forEach(id => {
+  const el = $(`#${id}`);
+  el.addEventListener('blur', () => validarCampoObra(id));
+  el.addEventListener('input', () => {
+    if (el.getAttribute('aria-invalid') === 'true') validarCampoObra(id);
+  });
+});
+
 $('#form-obra').addEventListener('submit', e => {
   e.preventDefault();
+  const checks = ['obra-tipo', 'obra-empresa', 'obra-prazo'].map(id => [id, validarCampoObra(id)]);
+  const primeiroInvalido = checks.find(([, ok]) => !ok);
+  if (primeiroInvalido) {
+    $(`#${primeiroInvalido[0]}`)?.focus();
+    toast('Preencha os campos obrigatórios da obra.', false);
+    return;
+  }
+
   const ruaId = $('#obra-via').value;
   const tipo = $('#obra-tipo').value;
   const empresa = $('#obra-empresa').value;
@@ -834,9 +1095,8 @@ $('#form-obra').addEventListener('submit', e => {
   if (ok) {
     ui.selRuaObra = ruaId;
     ui.statusObraSel = 'em_obra';
-    $('#obra-tipo').value = '';
-    $('#obra-empresa').value = '';
-    $('#obra-prazo').value = '';
+    $('#form-obra')?.reset();
+    ['obra-tipo', 'obra-empresa', 'obra-prazo'].forEach(id => definirErroCampo($(`#${id}`), $(`#${id}-erro`), ''));
     renderPrefeituraObras();
   }
 });
@@ -874,7 +1134,7 @@ document.addEventListener('click', e => {
   const motTab = e.target.closest('[data-mot-tab]');
   if (motTab) {
     ui.motTab = motTab.dataset.motTab;
-    renderMotorista();
+    render();
     return;
   }
 
@@ -883,7 +1143,16 @@ document.addEventListener('click', e => {
     const alvo = zoomBtn.dataset.alvo;
     const ac = zoomBtn.dataset.zoom;
     ui.zoom[alvo] = ac === 'reset' ? 1 : Math.min(1.6, Math.max(0.85, +(ui.zoom[alvo] + (ac === 'in' ? 0.15 : -0.15)).toFixed(2)));
+    if (ac === 'reset') ui.pan[alvo] = { x: 0, y: 0 };
     aplicarZoom(alvo);
+    return;
+  }
+
+  if (e.target.closest('[data-limpar-filtros-mot]')) {
+    ui.filtrosMot = { boa: true, regular: true, ruim: true, obra: true };
+    ui.busca = '';
+    if ($('#busca')) $('#busca').value = '';
+    renderMotorista();
     return;
   }
 
@@ -901,17 +1170,18 @@ document.addEventListener('click', e => {
 
   const ruaSvg = e.target.closest('.rua');
   if (ruaSvg) {
+    if (Date.now() - ui.lastDragEndedAt < 120) return;
     const id = ruaSvg.dataset.id;
     if (ui.tela === 'motorista') {
       ui.selRua = ui.selRua === id ? null : id;
       renderMotorista();
     } else if (ui.tela === 'prefeitura-reclamacoes') {
-      const recDaRua = estado.reclamacoes.find(r => r.ruaId === id);
+      const recDaRua = S.reclamacoesOrdenadas(estado.reclamacoes).find(r => r.ruaId === id);
       if (recDaRua) {
         ui.selRec = recDaRua.id;
         renderPrefeituraReclamacoes();
       } else {
-        toast('Sem reclamações abertas para esta via. Use "Obras e Status" para gerenciá-la.');
+        toast('Sem reclamações registradas para esta via. Use "Obras e Status" para gerenciá-la.');
       }
     }
     return;
@@ -937,14 +1207,14 @@ document.addEventListener('click', e => {
     if (rua) ui.filtrosMot[rua.estado] = true;
     ui.motTab = 'mapa';
     ui.selRua = id;
-    renderMotorista();
+    render();
     return;
   }
 
   const abrirRepRua = e.target.closest('[data-abrir-reportar-rua]');
   if (abrirRepRua) {
+    ui.repRuaId = abrirRepRua.dataset.abrirReportarRua;
     irParaTela('reportar');
-    $('#rep-rua').value = abrirRepRua.dataset.abrirReportarRua;
     return;
   }
 
@@ -975,6 +1245,12 @@ document.addEventListener('click', e => {
   if (kpi) {
     const k = kpi.dataset.kpi;
     ui.filtroKpi = ui.filtroKpi === k ? null : k;
+    if (ui.filtroKpi) {
+      const comp = S.reclamacoesOrdenadas(estado.reclamacoes).find(
+        r => estado.ruas.find(x => x.id === r.ruaId)?.estado === ui.filtroKpi,
+      );
+      if (comp) ui.selRec = comp.id;
+    }
     renderPrefeituraReclamacoes();
     return;
   }
@@ -999,8 +1275,9 @@ document.addEventListener('click', e => {
   const abrirObra = e.target.closest('[data-abrir-obra-rua]');
   if (abrirObra) {
     ui.selRuaObra = abrirObra.dataset.abrirObraRua;
+    const r = estado.ruas.find(x => x.id === ui.selRuaObra);
+    if (r) ui.statusObraSel = r.statusObra;
     irParaTela('prefeitura-obras', { focarMain: true });
-    $('#obra-via').value = ui.selRuaObra;
     return;
   }
 
@@ -1026,6 +1303,7 @@ document.addEventListener('click', e => {
     if (ui.statusObraSel === 'concluida') {
       ui.confirmandoConclusao = true;
       renderPrefeituraObras();
+      $('[data-cancelar-status]')?.focus();
       return;
     }
     aplicar(
@@ -1059,7 +1337,6 @@ document.addEventListener('keydown', e => {
   }
 
   if (e.key === 'Escape') {
-    if (!$('#modal-sobre').hidden) { abrirModalSobre(false); return; }
     if (ui.confirmandoConclusao) { ui.confirmandoConclusao = false; renderPrefeituraObras(); return; }
     if (ui.selRua && ui.tela === 'motorista') { ui.selRua = null; renderMotorista(); return; }
   }

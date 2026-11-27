@@ -207,21 +207,33 @@ export function atualizarStatusReclamacao(estado, reclamacaoId, novoStatus, agor
     r.id === reclamacaoId ? { ...r, status: novoStatus, atualizadoEm: agora } : r
   ));
 
-  const outrasPendentes = reclamacoes.some(
-    r => r.ruaId === alvo.ruaId && r.id !== reclamacaoId && r.status !== 'resolvida',
+  const pendentes = reclamacoes.filter(
+    r => r.ruaId === alvo.ruaId && r.status !== 'resolvida',
   );
+  const outrasPendentes = pendentes.some(r => r.id !== reclamacaoId);
 
   let obras = estado.obras;
   const ruas = estado.ruas.map(r => {
     if (r.id !== alvo.ruaId) return r;
     if (novoStatus === 'resolvida' && !outrasPendentes) {
-      if (r.obraId) {
-        obras = obras.map(o => (o.id === r.obraId ? { ...o, status: 'concluida', atualizadoEm: agora } : o));
-      }
+      obras = obras.map(o => (
+        o.id === r.obraId || (o.ruaId === r.id && o.status !== 'concluida')
+          ? { ...o, status: 'concluida', atualizadoEm: agora }
+          : o
+      ));
       return { ...r, estado: 'boa', statusObra: 'concluida', reports: 0, atualizadoEm: agora };
     }
+    if (novoStatus === 'resolvida' && outrasPendentes) {
+      return { ...r, reports: Math.max(pendentes.length, r.reports - 1), atualizadoEm: agora };
+    }
     if (novoStatus === 'analise' && r.estado === 'boa') {
-      return { ...r, estado: 'regular', statusObra: 'programada', atualizadoEm: agora };
+      return {
+        ...r,
+        estado: 'regular',
+        statusObra: 'programada',
+        reports: Math.max(1, r.reports),
+        atualizadoEm: agora,
+      };
     }
     if (novoStatus === 'aberta' && r.estado === 'boa') {
       return {
@@ -366,6 +378,7 @@ export function carregar(storage) {
     if (
       v &&
       Array.isArray(v.ruas) && v.ruas.length === 10 &&
+      v.ruas.every(r => r && typeof r.id === 'string' && ESTADOS.includes(r.estado)) &&
       Array.isArray(v.reclamacoes) &&
       Array.isArray(v.obras)
     ) {
@@ -376,5 +389,10 @@ export function carregar(storage) {
 }
 
 export const salvar = (estado, storage) => {
-  storage.setItem(KEY, JSON.stringify(estado));
+  try {
+    storage.setItem(KEY, JSON.stringify(estado));
+    return true;
+  } catch {
+    return false;
+  }
 };

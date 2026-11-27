@@ -58,6 +58,30 @@ test('atualizarStatusReclamacao: resolver última reclamação restaura via para
   assert.throws(() => S.atualizarStatusReclamacao(base, 'rec-zz', 'analise'));
 });
 
+test('atualizarStatusReclamacao: mantém via pendente se houver outra reclamação ativa e decrementa reports', () => {
+  let est = S.estadoInicial(1000);
+  est = S.reportarCondicao(est, { ruaId: 'r1', gravidade: 'ruim', descricao: 'Outro buraco' }, 2000);
+  const novaId = est.reclamacoes[0].id;
+  est = S.atualizarStatusReclamacao(est, novaId, 'resolvida', 3000);
+
+  assert.equal(rua(est, 'r1').estado, 'ruim');
+  assert.equal(rua(est, 'r1').reports, 3);
+
+  est = S.atualizarStatusReclamacao(est, 'rec-1', 'resolvida', 4000);
+  assert.equal(rua(est, 'r1').estado, 'boa');
+  assert.equal(rua(est, 'r1').reports, 0);
+});
+
+test('atualizarStatusReclamacao: reabrir ou colocar em análise via boa garante reports >= 1', () => {
+  let est = S.estadoInicial(1000);
+  est = S.atualizarStatusReclamacao(est, 'rec-1', 'resolvida', 2000);
+  assert.equal(rua(est, 'r1').estado, 'boa');
+
+  est = S.atualizarStatusReclamacao(est, 'rec-1', 'analise', 3000);
+  assert.equal(rua(est, 'r1').estado, 'regular');
+  assert.equal(rua(est, 'r1').reports, 1);
+});
+
 test('cadastrarObra: valida campos, marca via como Em obra e avança reclamações abertas para Em análise', () => {
   const base = S.estadoInicial(1000);
   const prox = S.cadastrarObra(base, {
@@ -115,4 +139,10 @@ test('salvar/carregar roundtrip e fallback seguro para JSON corrompido', () => {
 
   st.setItem(S.KEY, '{json-invalido');
   assert.equal(S.carregar(st).ruas.length, 10);
+
+  const storageCheio = {
+    getItem: () => null,
+    setItem: () => { throw new Error('QuotaExceededError'); },
+  };
+  assert.equal(S.salvar(alterado, storageCheio), false);
 });
