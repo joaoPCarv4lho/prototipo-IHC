@@ -1477,6 +1477,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .status-opcoes button[data-status="aberta"][aria-pressed="true"] { background: #be123c; border-color: #be123c; box-shadow: 0 2px 8px rgb(190 18 60 / .25); }
 .status-opcoes button[data-status="analise"][aria-pressed="true"] { background: #b45309; border-color: #b45309; box-shadow: 0 2px 8px rgb(180 83 9 / .25); }
 .status-opcoes button[data-status="resolvida"][aria-pressed="true"] { background: #047857; border-color: #047857; box-shadow: 0 2px 8px rgb(4 120 87 / .25); }
+.status-opcoes button[data-status-obra-opt="programada"][aria-pressed="true"] { background: var(--primario); border-color: var(--primario); box-shadow: 0 2px 8px rgb(29 78 216 / .25); }
+.status-opcoes button[data-status-obra-opt="em_obra"][aria-pressed="true"] { background: #c2410c; border-color: #c2410c; box-shadow: 0 2px 8px rgb(194 65 12 / .25); }
+.status-opcoes button[data-status-obra-opt="concluida"][aria-pressed="true"] { background: #047857; border-color: #047857; box-shadow: 0 2px 8px rgb(4 120 87 / .25); }
 
 /* Tela 6: Grid Areas + Lista selecionável de vias (ativo = dark navy) */
 #form-obra { grid-area: form; }
@@ -1530,23 +1533,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   gap: var(--s3);
   padding-top: var(--s3);
   border-top: 1px solid var(--borda-suave);
-}
-.btn-salvar-escuro {
-  width: 100%;
-  min-block-size: 42px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: #0f172a;
-  color: #ffffff;
-  font-family: var(--font-display);
-  font-size: .84rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.btn-salvar-escuro:hover { background: #1e293b; }
-@media (prefers-color-scheme: dark) {
-  .btn-salvar-escuro { background: #2563eb; }
-  .btn-salvar-escuro:hover { background: #3b82f6; }
 }
 
 .confirma {
