@@ -64,7 +64,6 @@ const ui = {
   // Tela 6 (Prefeitura Obras)
   selRuaObra: 'r1',
   statusObraSel: estado.ruas.find(r => r.id === 'r1')?.statusObra || 'programada',
-  confirmandoConclusao: false,
 };
 
 const VALID_TELAS = new Set(['landing', 'auth', 'motorista', 'reportar', 'prefeitura-reclamacoes', 'prefeitura-obras']);
@@ -162,7 +161,6 @@ function irParaTela(novaTela, { focarMain = true } = {}) {
   if (novaTela === 'prefeitura-obras') {
     ui.statusObraSel = estado.ruas.find(r => r.id === ui.selRuaObra)?.statusObra || 'programada';
   }
-  ui.confirmandoConclusao = false;
   setLS('viaalerta-tela', ui.tela);
   setLS('viaalerta-perfil', ui.perfil);
   render();
@@ -970,27 +968,11 @@ function renderPrefeituraObras() {
     ? `Novo status para ${ruaAlvo.nome}:`
     : 'Selecione uma via';
 
-  const stAtivo = ui.confirmandoConclusao ? 'concluida' : ruaAlvo?.statusObra;
   $('#seletor-status-obra').innerHTML = S.STATUS_OBRA.map(st => `
-    <button type="button" data-status-obra-opt="${st}" aria-pressed="${stAtivo === st}">
+    <button type="button" data-status-obra-opt="${st}" aria-pressed="${ruaAlvo?.statusObra === st}">
       ${NOME_OBRA[st]}
     </button>
   `).join('');
-
-  const areaSalvar = $('#area-salvar-status');
-  if (ui.confirmandoConclusao && ruaAlvo) {
-    areaSalvar.hidden = false;
-    areaSalvar.innerHTML = `
-      <div class="confirma" role="alert">
-        <span class="confirma-txt">Concluir obra em ${esc(ruaAlvo.nome)}? A via voltará para "Boa" e os protocolos abertos serão resolvidos.</span>
-        <button type="button" class="ghost" data-cancelar-status>Cancelar</button>
-        <button type="button" class="primario" data-confirmar-status>Confirmar conclusão</button>
-      </div>
-    `;
-  } else {
-    areaSalvar.innerHTML = '';
-    areaSalvar.hidden = true;
-  }
 }
 
 function render() {
@@ -1109,7 +1091,6 @@ $('#reset').addEventListener('click', () => {
   ui.repFotos = [];
   ui.selRuaObra = 'r1';
   ui.statusObraSel = 'em_obra';
-  ui.confirmandoConclusao = false;
   ui.motTab = 'mapa';
   ui.prefTab = 'reclamacoes';
   ui.listaViasAberta = false;
@@ -1513,7 +1494,6 @@ document.addEventListener('click', e => {
     ui.selRuaObra = selRuaObra.dataset.selRuaObra;
     const r = estado.ruas.find(x => x.id === ui.selRuaObra);
     if (r) ui.statusObraSel = r.statusObra;
-    ui.confirmandoConclusao = false;
     renderPrefeituraObras();
     if (selRuaObra.classList.contains('link-btn')) {
       $('#card-status-ruas')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1526,39 +1506,14 @@ document.addEventListener('click', e => {
     const st = stObraOpt.dataset.statusObraOpt;
     const ruaAtual = estado.ruas.find(x => x.id === ui.selRuaObra);
     ui.statusObraSel = st;
-    if (st === 'concluida') {
-      if (ruaAtual?.statusObra === 'concluida') {
-        ui.confirmandoConclusao = false;
-        toast('Esta via já está com status "Concluída".');
-        renderPrefeituraObras();
-        return;
-      }
-      ui.confirmandoConclusao = true;
-      renderPrefeituraObras();
-      $('[data-cancelar-status]')?.focus();
+    if (st === 'concluida' && ruaAtual?.statusObra === 'concluida') {
+      toast('Esta via já está com status "Concluída".');
       return;
     }
-    ui.confirmandoConclusao = false;
-    aplicar(
-      est => S.atualizarStatusObraRua(est, ui.selRuaObra, st),
-      `Status atualizado para "${NOME_OBRA[st]}".`,
-    );
-    return;
-  }
-
-  if (e.target.closest('[data-confirmar-status]')) {
-    ui.confirmandoConclusao = false;
-    aplicar(
-      est => S.atualizarStatusObraRua(est, ui.selRuaObra, 'concluida'),
-      'Intervenção concluída! Via marcada como Boa.',
-    );
-    return;
-  }
-
-  if (e.target.closest('[data-cancelar-status]')) {
-    ui.confirmandoConclusao = false;
-    ui.statusObraSel = estado.ruas.find(r => r.id === ui.selRuaObra)?.statusObra || 'programada';
-    renderPrefeituraObras();
+    const msg = st === 'concluida'
+      ? 'Intervenção concluída! Via marcada como Boa.'
+      : `Status atualizado para "${NOME_OBRA[st]}".`;
+    aplicar(est => S.atualizarStatusObraRua(est, ui.selRuaObra, st), msg);
     return;
   }
 
@@ -1587,12 +1542,6 @@ document.addEventListener('keydown', e => {
   }
 
   if (e.key === 'Escape') {
-    if (ui.confirmandoConclusao) {
-      ui.confirmandoConclusao = false;
-      ui.statusObraSel = estado.ruas.find(r => r.id === ui.selRuaObra)?.statusObra || 'programada';
-      renderPrefeituraObras();
-      return;
-    }
     if (ui.selRua && ui.tela === 'motorista') { ui.selRua = null; renderMotorista(); return; }
     if (ui.selRec && ui.tela === 'prefeitura-reclamacoes') { ui.selRec = null; renderPrefeituraReclamacoes(); return; }
   }
